@@ -1,0 +1,16 @@
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor scratch files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Build / dependency artifacts (reserved — not currently used)
+node_modules/
+dist/
+build/
+.cache/
