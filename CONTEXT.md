@@ -181,6 +181,25 @@ the chat UI itself → Architecture B. Otherwise → Architecture A
 A Client may operate both Architectures in parallel for different
 Use Cases.
 
+### Demonstrator
+A single-host proof-of-concept artifact that operationalises a Reference
+Architecture for empirical validation. Distinct from production deployment
+templates (which target multi-user firm infrastructure) and from
+Engagement-Snapshot Plan Pack artifacts (which are Client-customised).
+Demonstrators are reproducible by methodology owners, sales engineers,
+and prospects on their own hardware — typically a single MacBook with
+Docker Desktop. They let the headline architectural claim be tested in
+under an hour without firm-scale deployment.
+
+Demonstrators are versioned and verify-flagged: each step that depends
+on an unverified vendor docs claim is marked `[verify]` so the operator
+knows where to expect deviation.
+
+Demonstrators live under `docs/test-runbooks/` in the methodology IP
+repo and are surfaced in the methodology portal under "Demonstrators".
+The first published Demonstrator is the Pilot tier Mac Test for
+Architecture A (LibreChat + Grepture + Claude API via Docker Desktop).
+
 ### Technology Fill
 The dated, mutable, per-Profile list of candidate products that realise
 each role in a Reference Architecture. Refreshed quarterly via the

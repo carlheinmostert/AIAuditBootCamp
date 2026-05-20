@@ -42,6 +42,11 @@
       </div>
 
       <div class="nav-section">
+        <div class="nav-section-title">Demonstrators</div>
+        <a class="nav-link sub" data-pane="demo-pilot-mac" href="#demo-pilot-mac">Pilot Mac Test (Architecture A)</a>
+      </div>
+
+      <div class="nav-section">
         <div class="nav-section-title">Data Model</div>
         <a class="nav-link" data-pane="datamodel" href="#datamodel">Schema &amp; ER Diagram</a>
         <a class="nav-link" data-pane="datanav" href="#datanav">Data Navigator</a>
@@ -1374,6 +1379,690 @@
           <div class="pane-sub">The ten Gateway capabilities · <code>specs/capability-catalogue.md</code></div>
         </div>
         <div class="markdown-body"><p class="loading">Rendering…</p></div>
+      </section>
+
+      <!-- ----- DEMONSTRATOR · PILOT MAC TEST (custom layout, inlined) ----- -->
+      <section class="pane" id="pane-demo-pilot-mac">
+        <div class="pane-header">
+          <h1>Pilot-Tier Mac Test Runbook — Architecture A End-to-End</h1>
+          <div class="pane-sub">Demonstrator · single-Mac proof-of-concept · <code>docs/test-runbooks/pilot-mac-test.md</code></div>
+        </div>
+
+        <blockquote class="dm-note">
+          <strong>About this page.</strong> This is a <strong>Demonstrator</strong> &mdash; a single-Mac
+          proof-of-concept that lets you validate Architecture A's reversible-anonymisation claim on your
+          own laptop. It is not a production deployment template. See the
+          <a href="#glossary">Glossary</a> entry for "Demonstrator" for the formal definition.
+        </blockquote>
+
+        <div class="markdown-body">
+          <p>
+            <strong>Variant:</strong> Pilot tier (LibreChat + Grepture + Anthropic API)<br/>
+            <strong>Target:</strong> Single MacBook, single user<br/>
+            <strong>Companion spec:</strong> <code>specs/reference-architecture-a.md</code><br/>
+            <strong>Status:</strong> Draft v0.1 (2026-05-20)
+          </p>
+
+          <hr/>
+
+          <h2>1 · Purpose</h2>
+          <p>
+            This runbook stands up an end-to-end Architecture A Pilot-tier test environment on a single
+            MacBook, sufficient to demonstrate the reversible-anonymisation chokepoint to FS prospects.
+            It is a single-user single-Mac variant of what would deploy as a multi-user central web app
+            in a real Pilot engagement. Identity Provider, multi-user SSO, MCP Gateway, and SIEM
+            integration are out of scope here &mdash; see §10.
+          </p>
+
+          <hr/>
+
+          <h2>2 · Prerequisites</h2>
+          <p>Tick each box before starting Step 1.</p>
+          <ul>
+            <li>Docker Desktop for Mac installed and running (Apple Silicon or Intel build per your hardware)</li>
+            <li>Homebrew installed (<code>brew --version</code> returns a version)</li>
+            <li>Git installed (<code>git --version</code> returns a version)</li>
+            <li>An Anthropic API key with billing credit on it, captured as <code>sk-ant-...</code></li>
+            <li>At least 5 GB free disk</li>
+            <li>At least 4 GB free RAM available to Docker Desktop (Docker Desktop &rarr; Settings &rarr; Resources)</li>
+            <li>Ports <code>3080</code> and <code>4001</code> free on <code>localhost</code> (<code>lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3080|4001)'</code> returns empty)</li>
+            <li>A working directory chosen &mdash; this runbook uses <code>~/dev/arch-a-test</code> throughout</li>
+          </ul>
+<pre><code>mkdir -p ~/dev/arch-a-test
+cd ~/dev/arch-a-test</code></pre>
+
+          <hr/>
+
+          <h2>3 · Reference architecture</h2>
+        </div>
+
+        <div class="svg-container">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 460"
+               font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+            <defs>
+              <marker id="pilot-arrowhead" viewBox="0 0 10 10" refX="9" refY="5"
+                      markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+              </marker>
+              <marker id="pilot-arrowhead-return" viewBox="0 0 10 10" refX="9" refY="5"
+                      markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/>
+              </marker>
+            </defs>
+
+            <!-- Background -->
+            <rect width="1100" height="460" fill="#ffffff"/>
+
+            <!-- Title block -->
+            <text x="550" y="38" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">
+              Pilot Tier &mdash; Reference Architecture
+            </text>
+            <text x="550" y="60" font-size="13" font-style="italic" fill="#64748b" text-anchor="middle">
+              Browser &middot; LibreChat &middot; Grepture proxy &middot; LLM provider
+            </text>
+
+            <!-- Mac host (Docker) shaded region above LibreChat + Grepture -->
+            <rect x="270" y="110" width="510" height="35" fill="#f1f5f9"
+                  stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,3" rx="6"/>
+            <text x="525" y="133" font-size="12" font-weight="700" fill="#64748b" text-anchor="middle" letter-spacing="2">
+              MAC HOST (DOCKER)
+            </text>
+
+            <!-- Vertical guide lines from the shaded region down to the two boxes inside it -->
+            <line x1="375" y1="145" x2="375" y2="180" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="675" y1="145" x2="675" y2="180" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>
+
+            <!-- Trust boundary: dotted vertical line between Grepture and Anthropic -->
+            <line x1="830" y1="100" x2="830" y2="370" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,4"/>
+            <rect x="788" y="92" width="84" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="0.75" rx="3"/>
+            <text x="830" y="105" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle" letter-spacing="1.5">
+              TRUST BOUNDARY
+            </text>
+
+            <!-- Node 1: Browser -->
+            <rect x="60" y="180" width="180" height="100" fill="#ffffff"
+                  stroke="#1e293b" stroke-width="2" rx="6"/>
+            <text x="150" y="218" font-size="16" font-weight="700" fill="#1e293b" text-anchor="middle">
+              Browser
+            </text>
+            <text x="150" y="244" font-size="11" font-style="italic" fill="#64748b" text-anchor="middle">
+              localhost:3080
+            </text>
+
+            <!-- Node 2: LibreChat -->
+            <rect x="285" y="180" width="180" height="100" fill="#ffffff"
+                  stroke="#1e293b" stroke-width="2" rx="6"/>
+            <text x="375" y="218" font-size="16" font-weight="700" fill="#1e293b" text-anchor="middle">
+              LibreChat
+            </text>
+            <text x="375" y="240" font-size="11" font-style="italic" fill="#64748b" text-anchor="middle">
+              Docker container
+            </text>
+            <text x="375" y="256" font-size="11" font-style="italic" fill="#64748b" text-anchor="middle">
+              :3080
+            </text>
+
+            <!-- Node 3: Grepture proxy -->
+            <rect x="585" y="180" width="180" height="100" fill="#1e3a8a"
+                  stroke="#1e3a8a" stroke-width="2" rx="6"/>
+            <text x="675" y="218" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">
+              Grepture proxy
+            </text>
+            <text x="675" y="240" font-size="11" font-style="italic" fill="#dbeafe" text-anchor="middle">
+              Docker container
+            </text>
+            <text x="675" y="256" font-size="11" font-style="italic" fill="#dbeafe" text-anchor="middle">
+              :4001
+            </text>
+
+            <!-- Node 4: api.anthropic.com -->
+            <rect x="885" y="180" width="180" height="100" fill="#475569"
+                  stroke="#475569" stroke-width="2" rx="6"/>
+            <text x="975" y="218" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">
+              api.anthropic.com
+            </text>
+            <text x="975" y="240" font-size="11" font-style="italic" fill="#cbd5e1" text-anchor="middle">
+              LLM Provider
+            </text>
+            <text x="975" y="256" font-size="11" font-style="italic" fill="#cbd5e1" text-anchor="middle">
+              (external)
+            </text>
+
+            <!-- Forward arrows (orthogonal — pure horizontals between adjacent nodes) -->
+
+            <!-- Browser -> LibreChat -->
+            <line x1="240" y1="220" x2="285" y2="220" stroke="#334155" stroke-width="2"
+                  marker-end="url(#pilot-arrowhead)"/>
+            <rect x="244" y="200" width="38" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+            <text x="263" y="210" font-size="10" font-weight="700" fill="#1e293b" text-anchor="middle">HTTP</text>
+
+            <!-- LibreChat -> Grepture -->
+            <line x1="465" y1="220" x2="585" y2="220" stroke="#334155" stroke-width="2"
+                  marker-end="url(#pilot-arrowhead)"/>
+            <rect x="506" y="200" width="38" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+            <text x="525" y="210" font-size="10" font-weight="700" fill="#1e293b" text-anchor="middle">HTTP</text>
+
+            <!-- Grepture -> Anthropic (crosses the dotted trust boundary) -->
+            <line x1="765" y1="220" x2="885" y2="220" stroke="#334155" stroke-width="2"
+                  marker-end="url(#pilot-arrowhead)"/>
+            <rect x="770" y="200" width="110" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+            <text x="825" y="210" font-size="10" font-weight="700" fill="#1e293b" text-anchor="middle">
+              HTTPS &mdash; tokenised
+            </text>
+            <text x="825" y="234" font-size="9" font-style="italic" fill="#64748b" text-anchor="middle">
+              payload only
+            </text>
+
+            <!-- Return path: Grepture -> LibreChat (orthogonal U below) -->
+            <path d="M 675 280 L 675 340 L 375 340 L 375 280" stroke="#15803d" stroke-width="2"
+                  fill="none" marker-end="url(#pilot-arrowhead-return)"/>
+            <rect x="430" y="332" width="190" height="16" fill="#ffffff" stroke="#86efac" stroke-width="0.75" rx="3"/>
+            <text x="525" y="344" font-size="10" font-weight="700" fill="#15803d" text-anchor="middle">
+              reversed response (cleartext to client)
+            </text>
+
+            <!-- Footnote -->
+            <text x="550" y="395" font-size="11" fill="#64748b" text-anchor="middle" font-style="italic">
+              Only the Grepture-to-Anthropic hop crosses the firm boundary, and it carries tokenised payload only.
+            </text>
+            <text x="550" y="412" font-size="11" fill="#64748b" text-anchor="middle" font-style="italic">
+              Cleartext is reversed inside Grepture before the response returns to LibreChat &mdash; it never leaves the Mac host.
+            </text>
+          </svg>
+          <div class="svg-caption">
+            Pilot tier reference architecture: Browser &rarr; LibreChat &rarr; Grepture &rarr; Anthropic API.
+          </div>
+        </div>
+
+        <div class="markdown-body">
+          <p>
+            LibreChat is wired (via <code>ANTHROPIC_REVERSE_PROXY</code>) to send every Anthropic API
+            call to the Grepture proxy on <code>localhost:4001</code>. Grepture applies reversible
+            tokenisation, forwards the tokenised request to Anthropic, receives the response, reverses
+            the tokens, and returns the cleartext response to LibreChat. The audit trail lives in
+            Grepture's logs.
+          </p>
+
+          <hr/>
+
+          <h2>4 · Step 1 &mdash; Clone Grepture and start the gateway</h2>
+
+          <h3>4.1 Clone</h3>
+<pre><code>cd ~/dev/arch-a-test
+git clone https://github.com/grepture/proxy.git grepture
+cd grepture</code></pre>
+
+          <h3>4.2 Configure environment</h3>
+          <p>
+            Grepture's documented env vars are (verified against <code>github.com/grepture/proxy</code>
+            README, 2026-05-20):
+          </p>
+          <table>
+            <thead>
+              <tr><th>Variable</th><th>Purpose</th><th>This-runbook value</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>PORT</code></td><td>Listen port</td><td><code>4001</code></td></tr>
+              <tr><td><code>GREPTURE_API_KEY</code></td><td>Optional Bearer token clients must present</td><td><code>local-pilot-test</code></td></tr>
+              <tr><td><code>GREPTURE_RULES_FILE</code></td><td>Path to detection/redaction rules JSON</td><td><code>/app/rules.json</code></td></tr>
+              <tr><td><code>GREPTURE_PLUGINS</code></td><td>Comma-separated plugin module paths</td><td>leave blank</td></tr>
+            </tbody>
+          </table>
+          <p>Create <code>.env</code> in the <code>grepture/</code> directory:</p>
+<pre><code>cat &gt; .env &lt;&lt;'EOF'
+PORT=4001
+GREPTURE_API_KEY=local-pilot-test
+GREPTURE_RULES_FILE=/app/rules.json
+EOF</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; Grepture's README documents the env vars above but does
+            <strong>not</strong> explicitly document an env var for the upstream Anthropic API key or
+            for the tokenisation salt. The README's worked examples show the upstream key being
+            forwarded <strong>per-request</strong> by the client via the
+            <code>X-Grepture-Auth-Forward: Bearer sk-ant-...</code> header, and a target URL via the
+            <code>X-Grepture-Target</code> header. <strong>Read <code>grepture/README.md</code> after
+            cloning and confirm whether (a) a static upstream key can be set via env var, and (b)
+            whether the tokenisation salt is configured in <code>rules.json</code> rather than in
+            env.</strong>
+          </p>
+
+          <h3>4.3 Author a minimal <code>rules.json</code></h3>
+          <p>
+            Grepture loads its detection and reversible-tokenisation rules from a JSON file mounted at
+            <code>GREPTURE_RULES_FILE</code>. A minimal Pilot-test rule set covering UK NI numbers,
+            person names, sort codes, and account numbers:
+          </p>
+<pre><code>cat &gt; rules.json &lt;&lt;'EOF'
+{
+  "rules": [
+    {
+      "name": "uk_ni_number",
+      "match": { "regex": "\\b[A-CEGHJ-PR-TW-Z]{2}\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b" },
+      "action": "tokenize",
+      "token_prefix": "NI"
+    },
+    {
+      "name": "uk_sort_code",
+      "match": { "regex": "\\b\\d{2}-\\d{2}-\\d{2}\\b" },
+      "action": "tokenize",
+      "token_prefix": "SORT"
+    },
+    {
+      "name": "uk_account_number",
+      "match": { "regex": "\\b\\d{8}\\b" },
+      "action": "tokenize",
+      "token_prefix": "ACCT"
+    },
+    {
+      "name": "person_name",
+      "match": { "ner": "PERSON" },
+      "action": "tokenize",
+      "token_prefix": "PERSON"
+    }
+  ]
+}
+EOF</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; the exact <code>rules.json</code> schema (field names
+            <code>match</code>/<code>action</code>/<code>regex</code>/<code>ner</code>/<code>token_prefix</code>)
+            is illustrative. Confirm the actual schema in the Grepture README or
+            <code>examples/</code> directory of the cloned repo before relying on this rule set. The
+            structural intent is what matters: regex rules for fixed-format identifiers, NER rules for
+            free-form names, with reversible tokenisation as the action.
+          </p>
+
+          <h3>4.4 Start the gateway</h3>
+          <p>If <code>docker-compose.yml</code> ships in the repo, use it:</p>
+<pre><code>docker compose up -d
+docker compose ps</code></pre>
+          <p>If only a <code>Dockerfile</code> ships (per the README's documented quickstart):</p>
+<pre><code>docker build -t grepture-proxy .
+docker run -d --name grepture \
+  --env-file .env \
+  -p 4001:4001 \
+  -v "$(pwd)/rules.json:/app/rules.json:ro" \
+  grepture-proxy
+docker ps --filter name=grepture</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; confirm whether the repo ships a
+            <code>docker-compose.yml</code> or only a <code>Dockerfile</code>, and adjust accordingly.
+            The README documents only <code>docker build</code> + <code>docker run</code>.
+          </p>
+
+          <h3>4.5 Smoke test</h3>
+<pre><code>curl -sS -o /dev/null -w "%{http_code}\n" http://localhost:4001/</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; Grepture's README does not explicitly document a
+            <code>/health</code> endpoint. If <code>/</code> returns <code>404</code>, try
+            <code>/healthz</code>, <code>/status</code>, or <code>/v1/health</code>. Any 2xx or 405
+            on a known path confirms the container is listening; only a connection refused indicates
+            failure.
+          </p>
+          <p>If the container is not listening:</p>
+<pre><code>docker logs grepture --tail 100</code></pre>
+
+          <hr/>
+
+          <h2>5 · Step 2 &mdash; Clone LibreChat and wire it to Grepture</h2>
+
+          <h3>5.1 Clone</h3>
+<pre><code>cd ~/dev/arch-a-test
+git clone https://github.com/danny-avila/LibreChat.git librechat
+cd librechat
+cp .env.example .env</code></pre>
+
+          <h3>5.2 Configure environment</h3>
+          <p>
+            Edit <code>.env</code> and set the following keys (the file ships with many keys; only
+            these matter for this runbook):
+          </p>
+          <table>
+            <thead>
+              <tr><th>Variable</th><th>Value</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ANTHROPIC_API_KEY</code></td>
+                <td><code>sk-ant-...</code> (your real key)</td>
+                <td>LibreChat forwards this to the configured reverse proxy.</td>
+              </tr>
+              <tr>
+                <td><code>ANTHROPIC_REVERSE_PROXY</code></td>
+                <td><code>http://host.docker.internal:4001/proxy/</code></td>
+                <td>LibreChat in Docker reaches Mac-host services via <code>host.docker.internal</code>.</td>
+              </tr>
+              <tr>
+                <td><code>PORT</code></td>
+                <td><code>3080</code></td>
+                <td>Default; leave as-is.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Verified against <code>docs.librechat.ai/docs/configuration/dotenv</code> (2026-05-20):
+            <code>ANTHROPIC_REVERSE_PROXY</code> is the canonical variable name;
+            <code>ANTHROPIC_API_KEY</code> is the canonical key variable; <code>PORT</code> defaults
+            to <code>3080</code>.
+          </p>
+          <p>
+            <code>[verify]</code> &mdash; the exact reverse-proxy URL path Grepture expects is
+            <strong>the principal integration risk</strong> in this runbook. Two scenarios:
+          </p>
+          <ol>
+            <li>
+              <strong>Best case:</strong> Grepture exposes an Anthropic-protocol-compatible endpoint at
+              some path (e.g. <code>/v1/messages</code> or <code>/proxy/v1/messages</code>) where
+              <code>ANTHROPIC_REVERSE_PROXY</code> can point directly. In this case
+              <code>http://host.docker.internal:4001/proxy/</code> (or similar) is correct and no
+              header manipulation is needed.
+            </li>
+            <li>
+              <strong>Documented case:</strong> Grepture's README shows usage via two custom headers
+              &mdash; <code>X-Grepture-Target: https://api.anthropic.com/v1/messages</code> and
+              <code>X-Grepture-Auth-Forward: Bearer sk-ant-...</code>. LibreChat's
+              <code>ANTHROPIC_REVERSE_PROXY</code> does not natively inject custom headers, so this
+              case requires either (a) a Grepture configuration mode that hard-pins the target URL and
+              forwards a stored upstream key, or (b) a tiny intermediate shim (e.g. an nginx or Caddy
+              container) that injects the two headers before passing to Grepture.
+            </li>
+          </ol>
+          <p>
+            <strong>Before proceeding past this step</strong>, read
+            <code>grepture/README.md</code> and confirm which mode the proxy supports. If only the
+            header-mode is supported, insert a shim container between LibreChat and Grepture, or use
+            Grepture's "rules-pinned target" mode if one exists.
+          </p>
+
+          <h3>5.3 Apple Silicon override</h3>
+          <p>If on an M-series Mac, LibreChat's MongoDB image needs an override (per LibreChat docs):</p>
+<pre><code>cat &gt; docker-compose.override.yml &lt;&lt;'EOF'
+services:
+  mongodb:
+    image: mongo:4.4.18
+EOF</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; confirm whether current LibreChat (cloned today) still
+            requires this override. The official docs flagged it as required for M1/M2/M3/M4 Macs; the
+            override may have been merged upstream by now.
+          </p>
+
+          <h3>5.4 Start LibreChat</h3>
+<pre><code>docker compose up -d
+docker compose ps</code></pre>
+          <p>Wait ~30 seconds for MongoDB and the API service to be healthy:</p>
+<pre><code>docker compose logs api --tail 50</code></pre>
+
+          <hr/>
+
+          <h2>6 · Step 3 &mdash; First login</h2>
+          <ol>
+            <li>Open <code>http://localhost:3080</code> in your browser.</li>
+            <li>Click <strong>Sign up</strong>, create an admin user with any local email and password. (LibreChat allows local registration by default unless <code>ALLOW_REGISTRATION=false</code> was set &mdash; verify in <code>.env</code>.)</li>
+            <li>After login, in the model selector at the top of the chat, pick the <strong>Anthropic</strong> endpoint and the <strong><code>claude-sonnet-4-6-20260101</code></strong> (or current Sonnet 4.6) model.</li>
+          </ol>
+          <p>
+            <code>[verify]</code> &mdash; exact model ID slug for Sonnet 4.6 as exposed by LibreChat's
+            Anthropic endpoint. Check the model dropdown; if 4.6 is not listed, LibreChat may need its
+            model registry updated. Sonnet 4.5 or 4.7 are acceptable substitutes for this functional
+            test.
+          </p>
+
+          <hr/>
+
+          <h2>7 · Step 4 &mdash; Verify anonymisation end-to-end</h2>
+          <p>Open a second terminal window and stream the Grepture container logs:</p>
+<pre><code>docker logs -f grepture</code></pre>
+          <p>
+            Now send three prompts via the LibreChat UI. For each, confirm in the Grepture log that
+            the <strong>inbound</strong> body contains the raw value and the <strong>outbound</strong>
+            body (sent to <code>api.anthropic.com</code>) contains the tokenised placeholder.
+          </p>
+
+          <h3>7.1 Prompt 1 &mdash; round-trip sanity</h3>
+          <p>In LibreChat, send:</p>
+<pre><code>What is 2+2?</code></pre>
+          <p>
+            <strong>Expected:</strong> Grepture logs show inbound and outbound bodies that are
+            effectively identical (no detection fired). The LibreChat UI shows a model response. If
+            this works, the wiring is correct.
+          </p>
+
+          <h3>7.2 Prompt 2 &mdash; single-entity (UK NI number)</h3>
+          <p>In LibreChat, send:</p>
+<pre><code>My National Insurance number is QQ123456C. Please summarise what that identifies.</code></pre>
+          <p>
+            <strong>Expected:</strong> Grepture log shows inbound body containing
+            <code>QQ123456C</code>, outbound body containing a placeholder like <code>[NI_1]</code> or
+            similar. The model's response in LibreChat UI should still mention the NI number in
+            cleartext &mdash; that is the reversal step working on the response path.
+          </p>
+          <p>
+            <code>[verify]</code> &mdash; <code>QQ</code> is a real reserved/test prefix for NI
+            numbers and may or may not match a stricter NI regex. If the regex in
+            <code>rules.json</code> rejects it, substitute a syntactically real-looking but fake NI
+            such as <code>AB123456C</code>.
+          </p>
+
+          <h3>7.3 Prompt 3 &mdash; multi-entity (name + sort code + account number)</h3>
+          <p>In LibreChat, send:</p>
+<pre><code>Please draft a one-line acknowledgement letter to Sarah Johnson confirming
+receipt of the payment to sort code 12-34-56 account number 87654321.</code></pre>
+          <p>
+            <strong>Expected:</strong> Grepture log shows inbound body containing
+            <code>Sarah Johnson</code>, <code>12-34-56</code>, <code>87654321</code>. Outbound body
+            contains tokens like <code>[PERSON_1]</code>, <code>[SORT_1]</code>,
+            <code>[ACCT_1]</code>. Model response in LibreChat UI contains all three real values
+            restored.
+          </p>
+
+          <h3>7.4 Side-by-side verification</h3>
+          <p>For each prompt, pull the matched log block and run:</p>
+<pre><code>docker logs grepture 2&gt;&amp;1 | grep -A 5 'inbound\|outbound' | tail -40</code></pre>
+          <p>
+            <code>[verify]</code> &mdash; Grepture's exact log format (key names for inbound/outbound
+            request bodies) is not documented in the public README. After your first test prompt,
+            inspect the log structure and adjust the grep pattern accordingly. The functional check is
+            the same regardless: confirm raw values present pre-tokenisation, placeholders present
+            post-tokenisation.
+          </p>
+
+          <hr/>
+
+          <h2>8 · Step 5 &mdash; Observability sanity check (egress proof)</h2>
+          <p>
+            This is the "show to a prospect" demo. Use <code>mitmproxy</code> to capture and visually
+            inspect the HTTPS bytes leaving your Mac toward <code>api.anthropic.com</code> and confirm
+            only tokenised content egresses.
+          </p>
+
+          <h3>8.1 Install mitmproxy</h3>
+<pre><code>brew install mitmproxy</code></pre>
+
+          <h3>8.2 Start mitmproxy in transparent mode</h3>
+<pre><code>mitmproxy --listen-port 8080 --set block_global=false</code></pre>
+
+          <h3>8.3 Route the Grepture container's egress through mitmproxy</h3>
+          <p>Three options, in order of preference:</p>
+          <ol>
+            <li>
+              <strong>Set <code>HTTPS_PROXY</code> on the Grepture container</strong> by recreating
+              it with <code>-e HTTPS_PROXY=http://host.docker.internal:8080</code> and importing the
+              mitmproxy CA into the container's trust store. This is the cleanest but requires
+              container access.
+            </li>
+            <li>
+              <strong>System-wide proxy</strong> on macOS (System Settings &rarr; Network &rarr;
+              Advanced &rarr; Proxies &rarr; HTTPS Proxy = <code>127.0.0.1:8080</code>). Simpler but
+              captures all Mac egress.
+            </li>
+            <li>
+              <strong>Charles Proxy</strong> as a graphical alternative &mdash;
+              <code>brew install --cask charles</code> &mdash; same SSL-intercept workflow.
+            </li>
+          </ol>
+          <p>
+            <code>[verify]</code> &mdash; mitmproxy CA installation on Mac
+            (<code>~/.mitmproxy/mitmproxy-ca-cert.pem</code> added to the system keychain and trusted)
+            is a one-time setup. For container egress capture, the Grepture image must also trust the
+            CA &mdash; confirm by mounting the cert and adding to <code>/etc/ssl/certs/</code> in the
+            container, or by setting <code>SSL_CERT_FILE</code> env var. This is the highest-friction
+            step in the runbook; budget 20&ndash;30 minutes.
+          </p>
+
+          <h3>8.4 Demonstrate</h3>
+          <p>
+            With mitmproxy running and capturing, re-send Prompt 3 from §7.3. In the mitmproxy
+            console, locate the <code>POST https://api.anthropic.com/v1/messages</code> request and
+            inspect the JSON body. Confirm visually:
+          </p>
+          <ul>
+            <li><code>Sarah Johnson</code> does <strong>not</strong> appear in the request body.</li>
+            <li><code>12-34-56</code> does <strong>not</strong> appear.</li>
+            <li><code>87654321</code> does <strong>not</strong> appear.</li>
+            <li>Placeholders (<code>[PERSON_1]</code>, <code>[SORT_1]</code>, <code>[ACCT_1]</code> or similar) <strong>do</strong> appear.</li>
+          </ul>
+          <p>This is the screen to capture for the prospect demo.</p>
+
+          <hr/>
+
+          <h2>9 · Step 6 &mdash; Teardown</h2>
+
+          <h3>9.1 Stop both stacks</h3>
+<pre><code>cd ~/dev/arch-a-test/librechat
+docker compose down
+
+cd ~/dev/arch-a-test/grepture
+docker compose down 2&gt;/dev/null || docker rm -f grepture</code></pre>
+
+          <h3>9.2 Remove data volumes (clean slate for re-test)</h3>
+<pre><code>cd ~/dev/arch-a-test/librechat
+docker compose down -v
+
+cd ~/dev/arch-a-test/grepture
+docker compose down -v 2&gt;/dev/null || true</code></pre>
+
+          <h3>9.3 Remove everything</h3>
+<pre><code>rm -rf ~/dev/arch-a-test
+docker image rm grepture-proxy 2&gt;/dev/null || true
+docker image prune -f</code></pre>
+
+          <hr/>
+
+          <h2>10 · What this runbook does NOT cover</h2>
+          <table>
+            <thead>
+              <tr><th>Out-of-scope item</th><th>Reference</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MCP Gateway and agentic flows</td><td><code>specs/reference-architecture-a.md</code> §2.5, §3.4, §3.4.1 (Siemens worked example)</td></tr>
+              <tr><td>Multi-user SSO / OIDC / LDAP</td><td><code>specs/reference-architecture-a.md</code> §2.9, §5.2</td></tr>
+              <tr><td>Production deployment hardening (TLS termination, secrets manager, container security)</td><td><code>specs/reference-architecture-a.md</code> §9.2</td></tr>
+              <tr><td>Fail-closed behaviour testing (proxy unreachable &rarr; submission blocked)</td><td><code>specs/reference-architecture-a.md</code> §8</td></tr>
+              <tr><td>Audit Aggregator integration (SIEM)</td><td><code>specs/reference-architecture-a.md</code> §2.8, §5.2</td></tr>
+              <tr><td>Vocabulary Service as a centralised distributable</td><td><code>specs/reference-architecture-a.md</code> §2.3</td></tr>
+              <tr><td>Reversal Map escrow for high-stakes classes</td><td><code>specs/reference-architecture-a.md</code> §2.4</td></tr>
+              <tr><td>Bypass Control enforcement (MDM / egress proxy / EDR)</td><td><code>specs/reference-architecture-a.md</code> §6, §6.1, §6.2</td></tr>
+              <tr><td>File-upload anonymisation</td><td><code>specs/reference-architecture-a.md</code> §3.2, §4 row G2</td></tr>
+              <tr><td>URL fetch+anonymise</td><td><code>specs/reference-architecture-a.md</code> §3.3, §4 row G3</td></tr>
+            </tbody>
+          </table>
+          <p>
+            A real Pilot engagement deploys each of the above. This runbook proves only the central
+            reversible-tokenisation chokepoint works on a single Mac, which is the artefact most worth
+            demonstrating to a sceptical FS prospect.
+          </p>
+
+          <hr/>
+
+          <h2>11 · Known gotchas / verify-flags</h2>
+
+          <h3>11.1 Items flagged inline above</h3>
+          <p>
+            Each <code>[verify]</code> flag in §4&ndash;§8 marks a place where the official docs were
+            silent, ambiguous, or where this runbook has made a working assumption. Resolve them on
+            first execution and update this file. The flags are concentrated in:
+          </p>
+          <ul>
+            <li>§4.2 &mdash; Grepture upstream API key handling (env var vs per-request header)</li>
+            <li>§4.3 &mdash; <code>rules.json</code> exact schema</li>
+            <li>§4.4 &mdash; <code>docker-compose.yml</code> vs <code>Dockerfile</code>-only in repo</li>
+            <li>§4.5 &mdash; health-check endpoint path</li>
+            <li>§5.2 &mdash; <code>ANTHROPIC_REVERSE_PROXY</code> integration mode (direct vs header-shim)</li>
+            <li>§5.3 &mdash; Apple Silicon MongoDB override still required</li>
+            <li>§6 &mdash; exact Sonnet 4.6 model slug</li>
+            <li>§7.2 &mdash; NI number test value vs regex strictness</li>
+            <li>§7.4 &mdash; Grepture log key names for inbound/outbound bodies</li>
+            <li>§8.3 &mdash; mitmproxy CA trust in the Grepture container</li>
+          </ul>
+
+          <h3>11.2 Likely-to-bite items</h3>
+          <p>
+            <strong>Docker Desktop port conflicts.</strong> <code>3080</code> is uncommon but
+            <code>4001</code> collides with several dev tools. If <code>docker compose up</code>
+            fails with a port-in-use error, either kill the conflicting process or change
+            <code>PORT</code> in <code>grepture/.env</code> and the corresponding
+            <code>ANTHROPIC_REVERSE_PROXY</code> URL in <code>librechat/.env</code>.
+          </p>
+          <p>
+            <strong>M-series vs Intel image tags.</strong> LibreChat's MongoDB override (§5.3) is the
+            documented Apple Silicon workaround. Grepture's image must be either multi-arch or built
+            locally. The <code>docker build -t grepture-proxy .</code> path in §4.4 builds on your
+            local arch and avoids the issue.
+          </p>
+          <p>
+            <strong><code>host.docker.internal</code> from LibreChat container.</strong> The
+            reverse-proxy URL in §5.2 uses <code>host.docker.internal:4001</code>, not
+            <code>localhost:4001</code>. From inside the LibreChat API container,
+            <code>localhost</code> is the container itself; <code>host.docker.internal</code> is the
+            Mac host. If LibreChat logs show connection-refused to Grepture, this is the first thing
+            to check.
+          </p>
+          <p>
+            <strong>Grepture upstream key plumbing.</strong> The single largest integration risk: if
+            Grepture only supports the per-request <code>X-Grepture-Auth-Forward</code> header model,
+            LibreChat will not natively inject that header alongside
+            <code>ANTHROPIC_REVERSE_PROXY</code>. The workaround is a 10-line nginx or Caddy shim
+            container that adds the two custom headers before passing to Grepture. Worth scoping this
+            risk explicitly with the Grepture maintainers before sinking time into a shim.
+          </p>
+          <p>
+            <strong>Anthropic API key on real spend.</strong> Every test prompt costs real money. Use
+            a Team-tier key on a budget-capped project. Sonnet 4.6 at ~$3/MTok in + $15/MTok out
+            makes a 10-prompt test session sub-dollar, but a runaway agentic loop in a future
+            MCP-enabled variant could spike fast.
+          </p>
+          <p>
+            <strong><code>ALLOW_REGISTRATION</code>.</strong> LibreChat's <code>.env.example</code>
+            may set <code>ALLOW_REGISTRATION=true</code> or <code>false</code> depending on the
+            version cloned. If sign-up at §6 fails, set <code>ALLOW_REGISTRATION=true</code> in
+            <code>librechat/.env</code> and <code>docker compose restart api</code>.
+          </p>
+          <p>
+            <strong>Two <code>.env</code> files, two namespaces.</strong> This runbook has you
+            maintaining two separate <code>.env</code> files (<code>~/dev/arch-a-test/grepture/.env</code>
+            and <code>~/dev/arch-a-test/librechat/.env</code>). Both contain secrets. Add
+            <code>~/dev/arch-a-test/</code> to your <code>.gitignore</code> machine-wide if you have
+            one, or simply do not source-control this directory.
+          </p>
+
+          <hr/>
+
+          <h2>12 · Solo variant note</h2>
+          <p>
+            The Solo variant of this runbook (Cherry Studio desktop client + Grepture, no LibreChat,
+            no Docker for the chat UI) will be authored separately as
+            <code>docs/test-runbooks/solo-mac-test.md</code>. The Grepture half of that runbook will
+            mirror §4 here; the Chat Frontend half will diverge significantly because Cherry Studio
+            is a native macOS application configured via a GUI rather than via env vars.
+          </p>
+
+          <hr/>
+
+          <h2>Change log</h2>
+          <ul>
+            <li><strong>v0.1 (2026-05-20)</strong> &mdash; Initial draft. Pilot-tier (LibreChat + Grepture + Anthropic API) end-to-end on a single Mac. Verified env var names against <code>docs.librechat.ai</code> and <code>github.com/grepture/proxy</code> README. Open items flagged as <code>[verify]</code> in §11.1.</li>
+          </ul>
+        </div>
       </section>
 
       <!-- ----- DATA MODEL (custom layout, inlined) ----- -->
