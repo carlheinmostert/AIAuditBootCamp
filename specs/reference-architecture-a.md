@@ -1,6 +1,6 @@
 # Reference Architecture A — Brokered Chat with Optional Agentic Tool Calls via MCP
 
-**Version:** v0.6 (Draft, 2026-05-20)
+**Version:** v0.7 (Draft, 2026-05-20)
 **Status:** Methodology IP. Vendor-neutral. Specifies the architecture, not the products that fill it.
 **Owner:** AI Audit Boot Camp methodology
 **Companion documents:** [content-gateway-specification.md](content-gateway-specification.md), [reference-architecture-b.md](reference-architecture-b.md) *(forthcoming)*, [capability-watchlist.md](capability-watchlist.md) *(forthcoming)*
@@ -69,6 +69,8 @@ Each component is a **role**, not a product. The Technology Fill section (§7) n
 - **Enterprise:** Production-grade service with telemetry ingestion (Proxy reports L1 misses caught by L2/L3), quarterly review cadence, audit-trail of pattern changes.
 
 **Gateway capability contribution:** G9 Vocabulary management (owns).
+
+**Grepture-specific posture note.** Grepture's Vocabulary management surface differs sharply by tier. OSS is `rules.json` + plugin SDK only, with custom patterns confined to one-way `find_replace` actions or a custom-built plugin. Cloud (Pro+) exposes a managed rules UI plus reversible custom regex without requiring plugin code.
 
 ### 2.4 Reversal Map Storage
 
@@ -299,7 +301,7 @@ The decision binds back to the Use Case Inventory: each Use Case row's Required 
 ### 5.1 Solo Profile
 
 - **Chat Frontend:** Single-user desktop client with custom-endpoint support.
-- **Anonymisation Proxy:** Self-hosted on operator's machine; L1 + L2 (regex + NER); L3 deferred at v1.
+- **Anonymisation Proxy:** Grepture Cloud Pro tier (default) or self-hosted OSS Docker for source-control-required deployments. L1 + L2 (regex + NER); L3 deferred at v1.
 - **MCP Gateway:** Typically omitted unless operator uses agentic features.
 - **MCP Server Pool:** If any, code interpreter only; no filesystem MCP at Solo.
 - **Audit Aggregator:** Local SQLite, producible on demand.
@@ -310,7 +312,7 @@ The decision binds back to the Use Case Inventory: each Use Case row's Required 
 ### 5.2 Pilot Profile
 
 - **Chat Frontend:** Multi-user with SSO/OIDC. Per-entity access controls.
-- **Anonymisation Proxy:** Self-hosted in trusted infrastructure or sanctioned cloud (EU residency for UK/EU clients). Full L1–L3.
+- **Anonymisation Proxy:** Grepture Cloud Business tier (only tier with zero-retention mode, prompt-injection / toxicity / DLP / compliance detectors, 90-day retention, and Parquet export — every one of which the Pilot Bypass Control + Audit posture needs).
 - **Vocabulary Service:** Centralised lightweight service.
 - **Reversal Map Storage:** Local for routine + escrow for high-stakes within pilot population.
 - **MCP Gateway:** Required if MCP enabled.
@@ -322,7 +324,7 @@ The decision binds back to the Use Case Inventory: each Use Case row's Required 
 ### 5.3 Enterprise Profile
 
 - **Chat Frontend:** Multi-user with SCIM provisioning, RBAC roles + groups, audit verbosity options. Vendor-attested SOC 2 / ISO 27001 preferred where available.
-- **Anonymisation Proxy:** Self-hosted in firm VPC. Full L1–L4. SIEM integration mandatory.
+- **Anonymisation Proxy:** Grepture Cloud Custom contract for on-prem-equivalent posture with DPA and 99.99% SLA. The OSS Docker proxy alone does not meet Enterprise audit/RBAC/SIEM requirements. Full L1–L4. SIEM integration mandatory.
 - **Vocabulary Service:** Production-grade with telemetry ingestion and quarterly review.
 - **Reversal Map Storage:** Vault-grade for escrow; OS-native local for routine.
 - **MCP Gateway:** Required. Per-user MCP authorisation via IdP.
@@ -390,7 +392,8 @@ Bypass Control posture is captured in the Plan and reviewed in Phase 6 governanc
 
 | Candidate | Solo | Pilot | Enterprise | Notes |
 |---|---|---|---|---|
-| **Grepture** (OSS or EU cloud) | ★ recommended | ★ recommended | acceptable | Reversible tokenisation as headline feature. Free tier 1k/mo cloud; self-hostable. **Verify file-upload handling and pricing for higher tiers.** |
+| **Grepture Cloud** (Pro/Business/Custom) | ★ recommended | ★ recommended | ★ recommended | EU-hosted (Hetzner DE / Supabase DE / Upstash DE / R2 EU). Reversible custom regex (Pro), centralised audit log, RBAC, OpenTelemetry, AI detectors (Business), zero-retention mode (Business). Pricing: Free / Pro $49/mo / Business $279/mo / Custom contact-sales. See §7.6 for the cloud-vs-OSS capability split. |
+| **Grepture OSS Docker** (AGPL-3.0) | acceptable | — | — | Redaction sidecar only — no UI, no audit persistence, no RBAC. Build UI and persistence layer in-house or accept as redaction-only. AGPL §13 source-disclosure obligations attach if a consulting firm runs the OSS proxy for third parties. |
 | **LiteLLM + PII layer** (OSS) | acceptable | acceptable | acceptable | LiteLLM proxy + Presidio or PII Shield. More build effort; provider-agnostic. |
 | **Build on Presidio** (OSS) | acceptable | — | acceptable | Reference-engine path. Highest control, highest engineering. |
 | **DontFeedTheAI** (OSS, FastAPI) | acceptable | — | — | Specifically Claude-targeted; dual-layer detection. |
@@ -406,13 +409,36 @@ Bypass Control posture is captured in the Plan and reviewed in Phase 6 governanc
 
 | Profile | Reference composition |
 |---|---|
-| **Solo (Boot Camp Essentials default)** | Cherry Studio (or Jan) + Grepture self-hosted + Anthropic Team tier + local SQLite audit |
-| **Pilot** | LibreChat (Docker) + Grepture self-hosted + Obot MCP Gateway + Anthropic Team/Enterprise + Datadog/Elastic SIEM + Client IdP via OIDC |
-| **Enterprise (Boot Camp Bespoke default)** | Open WebUI (or TypingMind Custom for cert) + Grepture self-hosted (or LiteLLM+Presidio) + Obot MCP Gateway + Anthropic Enterprise + Splunk/Sentinel + Client IdP with SCIM |
+| **Solo (Boot Camp Essentials default)** | Cherry Studio (or Jan) + Grepture Cloud Pro (or OSS Docker if source-control-required) + Anthropic Team tier + local SQLite audit |
+| **Pilot** | LibreChat (Docker) + Grepture Cloud Business + Obot MCP Gateway + Anthropic Team/Enterprise + Datadog/Elastic SIEM + Client IdP via OIDC |
+| **Enterprise (Boot Camp Bespoke default)** | Open WebUI (or TypingMind Custom for cert) + Grepture Cloud Custom (or LiteLLM+Presidio for self-host-only mandates) + Obot MCP Gateway + Anthropic Enterprise + Splunk/Sentinel + Client IdP with SCIM |
 
 ### 7.5 Out of scope for Technology Fill
 
 This document does not pick winners between commercial vs OSS, EU vs US hosting, or specific feature variants. Those are Plan-level decisions driven by the Client's existing stack, compliance posture, and budget. The Vendor Selection Specification artifact (Plan Pack) carries the per-Client scoring.
+
+### 7.6 Grepture Capability Split (OSS vs Cloud)
+
+The methodology's canonical Architecture A anonymisation proxy is Grepture, which ships in two distinct postures with materially different capability surfaces. The Profile recommendations in §5 reflect this split.
+
+| Capability | OSS (Docker) | Cloud (hosted) |
+|---|---|---|
+| Custom regex with reversible tokenisation (mask_and_restore) | ✗ | ✓ (Pro tier) |
+| Vocabulary / rules management dashboard | ✗ | ✓ |
+| Centralised audit log retention | ✗ | ✓ (ClickHouse, 7d/30d/90d by tier) |
+| Zero-retention ("zero-data") mode | ? | ✓ (Business tier) |
+| Multi-user / teams / RBAC | ✗ | ✓ |
+| SIEM / log forwarding via OpenTelemetry | ✗ | ✓ (Pro tier) |
+| Reversal-map storage / TTL | ✗ (in-memory) | ✓ (Upstash Redis Frankfurt) |
+| Per-endpoint override / routing rules | ? | ✓ |
+| Budgets / spend caps | ? | ✓ (Redis-backed, HTTP 402) |
+| AI detectors (toxicity / prompt-injection / DLP / compliance) | ✗ | ✓ (Business tier) |
+| AI model hosting / NER quality | ✗ (Xenova ONNX in container) | ✓ (Hetzner-hosted) |
+| MCP support | ✗ | ✗ |
+| OpenAI / Gemini / Cursor / Anthropic provider routes | ✓ | ✓ |
+| EU data residency | n/a | ✓ (100% EU: Hetzner DE, Supabase DE, Upstash DE, R2 EU) |
+
+FS prospects considering self-host on AGPL-licensed proxy code should obtain legal review of §13 obligations before deployment. Cloud customers have no AGPL exposure.
 
 ---
 
@@ -488,6 +514,7 @@ When any of these signals fires, the Technology Fill section is updated, the ref
 
 ## Change log
 
+- **v0.7 (2026-05-20)** — Grepture cloud-vs-OSS feature split landed across the spec following deep-research pass on grepture.com/docs. **§5 Profile recommendations** updated: Solo defaults to Grepture Cloud Pro (or OSS Docker for source-control-required deployments); Pilot defaults to Grepture Cloud Business (only tier with zero-retention mode, AI detectors, and 90-day retention); Enterprise defaults to Grepture Cloud Custom contract with DPA and 99.99% SLA. **§7.2 Anonymisation Proxy candidates** split into two rows — Grepture Cloud (Pro/Business/Custom) ★ recommended across all Profiles, and Grepture OSS Docker (AGPL-3.0) acceptable for Solo only with AGPL §13 source-disclosure caveat for consulting-firm deployments. New **§7.6 Grepture Capability Split** with the 14-capability table opening the framing that Grepture is open-core SaaS (proxy AGPL-3.0, dashboard proprietary), not a single product.
 - **v0.6 (2026-05-20)** — Added **§4.6 Mode Selection — Tokenisation vs Redaction**. Establishes `mask_and_restore` as the default mode for input PII and `redact` as the minority case for policy-prohibited categories (where the reversal map itself would be a compliance liability) or output-side filtering. Includes a modes-overview table (the four placeholder/hash/mask variants), a direction × mode table, and a one-sentence decision rule. Requires each Use Case Inventory row's Required Mitigations to name the mode explicitly (`M-Tokenise` vs `M-Redact-Forbidden`) so Compliance can verify the choice at row level. Surfaces an Inventory contradiction check: `M-Redact-Forbidden` on a category the model must reason about forces a §4.5 routing decision.
 - **v0.5 (2026-05-20)** — Added **§4.5 Use Case Suitability — Echo-back vs Reasoning-about**. Names Architecture A's structural limitation explicitly: reversible tokenisation (`mask_and_restore`) round-trips cleanly for echo-back Use Cases (draft an email, write a reply) but cannot serve reasoning-about Use Cases (is this UK phone?, sanctioned domain?, find duplicates). Establishes a binary taxonomy with a Mixed-routes-as-Reasoning-about rule, and requires the Use Case Inventory to carry an explicit shape column for chat-UI Use Cases. Surfaced empirically in the 2026-05-20 Pilot test (contact summarisation showed partial output because the model saw only placeholders for email/phone/address).
 - **v0.4 (2026-05-20)** — Added **Mobile coverage** column to the §6.1 topology table and a closing **Mobile note** paragraph. Web topology covers mobile clients natively (iOS Safari, Android Chrome, Add-to-Home-Screen); desktop topology has no mobile story. Surfaces a previously-implicit advantage of the web-topology recommendation for any Client with material mobile usage.
