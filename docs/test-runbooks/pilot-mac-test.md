@@ -132,16 +132,31 @@ docker ps --filter name=grepture
 ### 4.5 Smoke test
 
 ```bash
-curl -sS -o /dev/null -w "%{http_code}\n" http://localhost:4001/
+curl -sS -o /dev/null -w "%{http_code}\n" \
+  -H "Authorization: Bearer local-pilot-test" \
+  http://localhost:4001/
 ```
 
-`[verify]` — Grepture's README does not explicitly document a `/health` endpoint. If `/` returns `404`, try `/healthz`, `/status`, or `/v1/health`. Any 2xx or 405 on a known path confirms the container is listening; only a connection refused indicates failure.
+**How to read the response:**
 
-If the container is not listening:
+| HTTP code | Meaning | Action |
+|---|---|---|
+| `200`, `404`, `405` | Container is listening and responding. `404` on `/` is normal when no root endpoint is defined. | Proceed to §5. |
+| `401` | Container is up and auth middleware is alive, but your Bearer token doesn't match. **This is also a pass signal** for liveness — only the auth check failed. | Confirm `GREPTURE_API_KEY` in `grepture/.env` matches the token in the curl header (default in this runbook: `local-pilot-test`). |
+| Connection refused / timeout | Container is not listening. | Inspect logs: `docker logs grepture --tail 100`. Confirm `docker ps --filter name=grepture` shows the container as `Up`. |
+
+If the gateway is alive but `/` 404s with auth, try known health paths to find the real one:
 
 ```bash
-docker logs grepture --tail 100
+for path in /health /healthz /status /v1/health; do
+  echo -n "GET $path → "
+  curl -sS -o /dev/null -w "%{http_code}\n" \
+    -H "Authorization: Bearer local-pilot-test" \
+    "http://localhost:4001${path}"
+done
 ```
+
+Confirmed empirically on 2026-05-20: bare `GET /` with the Bearer token returns 401 when auth is enabled — that 401 is the liveness signal here, not a failure.
 
 ---
 
@@ -368,7 +383,7 @@ Each `[verify]` flag in §4–§8 marks a place where the official docs were sil
 - §4.2 — Grepture upstream API key handling (env var vs per-request header)
 - §4.3 — `rules.json` exact schema
 - ~~§4.4 — `docker-compose.yml` vs `Dockerfile`-only in repo~~ — **resolved 2026-05-20:** no default compose file; build from Dockerfile. A `docker-compose.cloud.yml` exists but references a private ghcr.io image.
-- §4.5 — health-check endpoint path
+- ~~§4.5 — health-check endpoint path~~ — **partially resolved 2026-05-20:** bare `GET /` returns `401` when auth is on (liveness pass); exact health endpoint still TBD.
 - §5.2 — `ANTHROPIC_REVERSE_PROXY` integration mode (direct vs header-shim)
 - §5.3 — Apple Silicon MongoDB override still required
 - §6 — exact Sonnet 4.6 model slug
