@@ -2142,3 +2142,133 @@
   });
 
 })();
+
+/* =====================================================================
+   Copy-to-clipboard buttons on <pre><code> blocks
+   Injected at runtime; no HTML changes required. Idempotent — safe to
+   call repeatedly as new <pre> blocks appear (e.g. after lazy markdown
+   render on first pane activation).
+   ===================================================================== */
+
+(function () {
+  'use strict';
+
+  var COPY_LABEL = 'Copy';
+  var COPIED_LABEL = 'Copied';
+  var FAILED_LABEL = 'Copy failed';
+  var REVERT_MS = 1500;
+
+  function copyTextFallback(text) {
+    // Older-browser / non-secure-context fallback. Uses a transient
+    // textarea + document.execCommand('copy'). Returns true on success.
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'absolute';
+    ta.style.left = '-9999px';
+    ta.style.top = '0';
+    document.body.appendChild(ta);
+    var prevSelection = document.getSelection().rangeCount > 0
+      ? document.getSelection().getRangeAt(0)
+      : null;
+    ta.select();
+    var ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    if (prevSelection) {
+      var sel = document.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(prevSelection);
+    }
+    return ok;
+  }
+
+  function flashLabel(btn, label) {
+    btn.textContent = label;
+    btn.disabled = true;
+    setTimeout(function () {
+      btn.textContent = COPY_LABEL;
+      btn.disabled = false;
+    }, REVERT_MS);
+  }
+
+  function onCopyClick(e) {
+    var btn = e.currentTarget;
+    var pre = btn.parentNode;
+    if (!pre) return;
+    var code = pre.querySelector('code');
+    var text = (code ? code.textContent : pre.textContent) || '';
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flashLabel(btn, COPIED_LABEL);
+      }).catch(function () {
+        // Promise rejected (permissions, insecure context, etc.) — try sync fallback
+        var ok = copyTextFallback(text);
+        flashLabel(btn, ok ? COPIED_LABEL : FAILED_LABEL);
+      });
+    } else {
+      var ok = copyTextFallback(text);
+      flashLabel(btn, ok ? COPIED_LABEL : FAILED_LABEL);
+    }
+  }
+
+  function injectCopyButtons(root) {
+    var scope = root || document;
+    var pres = scope.querySelectorAll('pre');
+    for (var i = 0; i < pres.length; i++) {
+      var pre = pres[i];
+      // Idempotency — skip if a button already exists
+      if (pre.querySelector(':scope > .copy-btn')) continue;
+      // Only attach to <pre> blocks that actually wrap a <code> element;
+      // skip JSON-sample and other purely-decorative <pre> blocks that
+      // have their own treatment and no <code> child.
+      if (!pre.querySelector('code')) continue;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy-btn';
+      btn.textContent = COPY_LABEL;
+      btn.setAttribute('aria-label', 'Copy code to clipboard');
+      btn.addEventListener('click', onCopyClick);
+      pre.appendChild(btn);
+    }
+  }
+
+  // Initial sweep on DOM ready
+  function init() {
+    injectCopyButtons(document);
+
+    // Re-sweep whenever new content appears (e.g. lazy markdown render
+    // on first activation of a pane). MutationObserver scoped to the
+    // content area is enough — sidebar/header never grow code blocks.
+    var content = document.querySelector('.content') || document.body;
+    if (typeof MutationObserver !== 'undefined') {
+      var mo = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          if (m.addedNodes && m.addedNodes.length) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType !== 1) continue;
+              if (node.tagName === 'PRE' || (node.querySelector && node.querySelector('pre'))) {
+                injectCopyButtons(node.parentNode || content);
+                break;
+              }
+            }
+          }
+        }
+      });
+      mo.observe(content, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
