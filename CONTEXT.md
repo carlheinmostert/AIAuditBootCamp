@@ -105,6 +105,8 @@ section that makes the Mitigation executable by any qualified party.
 Named vendor / tool references appear where useful and are marked
 "Reference, not endorsement."
 
+Planned future entries include MDM enforcement, Egress Proxy / DNS Filtering, and EDR as foundational Technical-category Canonical Mitigations — flagged here because Architecture A's composite-enforcement claim (see `specs/reference-architecture-a.md` §6.1) references them as if they exist.
+
 ### Engagement Snapshot
 Living Inventory + Engagement Snapshot model: the master Solutions
 Inventory evolves continuously, but each Plan freezes a version-stamped
