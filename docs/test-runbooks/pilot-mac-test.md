@@ -115,14 +115,7 @@ EOF
 
 ### 4.4 Start the gateway
 
-If `docker-compose.yml` ships in the repo, use it:
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-If only a `Dockerfile` ships (per the README's documented quickstart):
+Confirmed empirically on 2026-05-20: the repo does **not** ship a default `docker-compose.yml`. Use the Dockerfile build:
 
 ```bash
 docker build -t grepture-proxy .
@@ -134,7 +127,7 @@ docker run -d --name grepture \
 docker ps --filter name=grepture
 ```
 
-`[verify]` — confirm whether the repo ships a `docker-compose.yml` or only a `Dockerfile`, and adjust accordingly. The README documents only `docker build` + `docker run`.
+**Note on `docker-compose.cloud.yml`** — the repo does ship a `docker-compose.cloud.yml` that references a pre-built image at `ghcr.io/grepture/proxy-cloud:latest`. That image is **private** on GitHub Container Registry — pulling it returns `unauthorized` without a GitHub PAT (`read:packages` scope) and a prior `docker login ghcr.io`. For an open-source Pilot test, build from source via the Dockerfile path above; for production or paid-tier use, request access to the cloud image from Grepture.
 
 ### 4.5 Smoke test
 
@@ -374,7 +367,7 @@ Each `[verify]` flag in §4–§8 marks a place where the official docs were sil
 
 - §4.2 — Grepture upstream API key handling (env var vs per-request header)
 - §4.3 — `rules.json` exact schema
-- §4.4 — `docker-compose.yml` vs `Dockerfile`-only in repo
+- ~~§4.4 — `docker-compose.yml` vs `Dockerfile`-only in repo~~ — **resolved 2026-05-20:** no default compose file; build from Dockerfile. A `docker-compose.cloud.yml` exists but references a private ghcr.io image.
 - §4.5 — health-check endpoint path
 - §5.2 — `ANTHROPIC_REVERSE_PROXY` integration mode (direct vs header-shim)
 - §5.3 — Apple Silicon MongoDB override still required
