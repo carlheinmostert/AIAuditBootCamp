@@ -161,7 +161,7 @@ cat > rules.json <<'EOF'
 EOF
 ```
 
-**UK FS extension (optional).** To add NI number, sort code, and UK-format account number coverage, append additional rules using `find_replace` actions with custom regex patterns. Example pattern for NI number: `\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b`. The reversibility story is weaker with `find_replace` than with `mask_and_restore`; for a serious UK FS deployment, prefer a custom plugin via `GREPTURE_PLUGINS`.
+**Jurisdiction-specific extension (UK + ZA).** A Vocabulary Service contribution covering UK and South Africa FS identifiers (NI number, sort code, SA ID, SA tax number, etc.) is documented at `specs/vocabulary/jurisdiction-fs-regex-library.md` with a drop-in rules JSON at `specs/vocabulary/jurisdiction-fs-regex-library.rules.json`. These use `find_replace` and are one-way (see §4.6). Append the library's rules to your `rules.json` AFTER the two reversible rules above; restart Grepture to load.
 
 **Mode selection — when to use `mask_and_restore` vs `redact`.** Grepture exposes two transformation modes against detected entities. The runbook's rule set above uses `mask_and_restore` throughout — that is the right default for input PII because it lets the model see opaque tokens while the user still receives a cleartext-restored response.
 
