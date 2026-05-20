@@ -1,6 +1,6 @@
 # Reference Architecture A — Brokered Chat with Optional Agentic Tool Calls via MCP
 
-**Version:** v0.5 (Draft, 2026-05-20)
+**Version:** v0.6 (Draft, 2026-05-20)
 **Status:** Methodology IP. Vendor-neutral. Specifies the architecture, not the products that fill it.
 **Owner:** AI Audit Boot Camp methodology
 **Companion documents:** [content-gateway-specification.md](content-gateway-specification.md), [reference-architecture-b.md](reference-architecture-b.md) *(forthcoming)*, [capability-watchlist.md](capability-watchlist.md) *(forthcoming)*
@@ -267,6 +267,31 @@ The two Use Case shapes:
 
 The [[use-case-inventory]] in the methodology should now carry an explicit shape column (Echo-back / Reasoning-about / Mixed) for chat-UI Use Cases. Mixed Use Cases — those combining echo-back work with even one reasoning-about step — must be treated as Reasoning-about for routing decisions: the harder constraint dominates, and the whole Use Case routes through Architecture B or a different pattern.
 
+### 4.6 Mode Selection — Tokenisation vs Redaction
+
+The Anonymisation Proxy supports two transformation modes against detected entities: reversible tokenisation (`mask_and_restore`) and irreversible redaction (`redact`). The default for input PII is reversible tokenisation; redaction is the minority case, used only where the category is *policy-prohibited* from leaving the firm in any form (in which case the reversal map itself would be a compliance liability) or where output-side filtering is required to block a category from reaching the user even if the model produces it.
+
+**Modes overview:**
+
+| Mode | What it does | Reversibility | Use when |
+|---|---|---|---|
+| `mask_and_restore` (with `replacement: "placeholder"`) | Replaces each occurrence with a unique placeholder (e.g. `pii_5de16c82-...`), stores a reversal map, restores cleartext on egress to the client | Yes — round-trip clean | **Default for input PII.** Model sees opaque token, user receives cleartext-restored response |
+| `redact` (with `replacement: "placeholder"`) | Replaces with a static string (e.g. `[REDACTED]`). No reversal map. | No | Category is *policy-prohibited* from leaving the firm; the reversal map itself would be a sensitive store |
+| `redact` (with `replacement: "hash"`) | Deterministic hash of the value (same input → same hash) | No | You want consistency across requests (e.g. detecting duplicate occurrences) but never need to recover the value |
+| `redact` (with `replacement: "mask"`) | Char-mask like `4111-XXXX-XXXX-1111` | No | Display-side obfuscation; rare for a gateway, more for UI-layer rendering |
+
+**Direction × mode:**
+
+| Direction | Default mode | Rationale |
+|---|---|---|
+| Input (Chat Frontend → model) | `mask_and_restore` | Echo-back use cases work; user receives useful responses |
+| Output (model → Chat Frontend), default categories | (no rule needed — restoration happens automatically) | The reversal map already restores tokens on egress |
+| Output (model → Chat Frontend), prohibited categories | `redact` | If the model regurgitates a prohibited category that wasn't tokenised inbound (e.g. PHI in a finance firm), block it from reaching the user |
+
+**Decision rule (one sentence).** Use `mask_and_restore` for input PII by default; use `redact` only for policy-prohibited categories where the reversal map itself would be a compliance liability, or for output-side filtering of categories that shouldn't reach the user even if the model produces them.
+
+The decision binds back to the Use Case Inventory: each Use Case row's Required Mitigations should name the mode explicitly (e.g. `M-Tokenise` vs `M-Redact-Forbidden`) so Compliance reviews can verify the choice at row level rather than inferring it from the rule set. A Use Case routed through Architecture A with a `M-Redact-Forbidden` mitigation on a category the model is supposed to *reason about* is a contradiction the Inventory should surface — that combination forces a routing decision (Architecture B or a different pattern) per §4.5.
+
 ---
 
 ## 5. Profile-Specific Guidance
@@ -463,6 +488,7 @@ When any of these signals fires, the Technology Fill section is updated, the ref
 
 ## Change log
 
+- **v0.6 (2026-05-20)** — Added **§4.6 Mode Selection — Tokenisation vs Redaction**. Establishes `mask_and_restore` as the default mode for input PII and `redact` as the minority case for policy-prohibited categories (where the reversal map itself would be a compliance liability) or output-side filtering. Includes a modes-overview table (the four placeholder/hash/mask variants), a direction × mode table, and a one-sentence decision rule. Requires each Use Case Inventory row's Required Mitigations to name the mode explicitly (`M-Tokenise` vs `M-Redact-Forbidden`) so Compliance can verify the choice at row level. Surfaces an Inventory contradiction check: `M-Redact-Forbidden` on a category the model must reason about forces a §4.5 routing decision.
 - **v0.5 (2026-05-20)** — Added **§4.5 Use Case Suitability — Echo-back vs Reasoning-about**. Names Architecture A's structural limitation explicitly: reversible tokenisation (`mask_and_restore`) round-trips cleanly for echo-back Use Cases (draft an email, write a reply) but cannot serve reasoning-about Use Cases (is this UK phone?, sanctioned domain?, find duplicates). Establishes a binary taxonomy with a Mixed-routes-as-Reasoning-about rule, and requires the Use Case Inventory to carry an explicit shape column for chat-UI Use Cases. Surfaced empirically in the 2026-05-20 Pilot test (contact summarisation showed partial output because the model saw only placeholders for email/phone/address).
 - **v0.4 (2026-05-20)** — Added **Mobile coverage** column to the §6.1 topology table and a closing **Mobile note** paragraph. Web topology covers mobile clients natively (iOS Safari, Android Chrome, Add-to-Home-Screen); desktop topology has no mobile story. Surfaces a previously-implicit advantage of the web-topology recommendation for any Client with material mobile usage.
 - **v0.3 (2026-05-20)** — Added **§6.1 Endpoint Topology and Composite Enforcement** distinguishing desktop vs web chat-UI topology on the two axes of built-in and composite enforcement (MDM + egress proxy + EDR). Renumbered the existing §6 bypass-control table as **§6.2 Bypass Control Mechanism by Profile**. Updated §5.1–5.3 Bypass Control bullets to reference §6.1.

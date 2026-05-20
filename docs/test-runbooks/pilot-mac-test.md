@@ -163,6 +163,17 @@ EOF
 
 **UK FS extension (optional).** To add NI number, sort code, and UK-format account number coverage, append additional rules using `find_replace` actions with custom regex patterns. Example pattern for NI number: `\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b`. The reversibility story is weaker with `find_replace` than with `mask_and_restore`; for a serious UK FS deployment, prefer a custom plugin via `GREPTURE_PLUGINS`.
 
+**Mode selection — when to use `mask_and_restore` vs `redact`.** Grepture exposes two transformation modes against detected entities. The runbook's rule set above uses `mask_and_restore` throughout — that is the right default for input PII because it lets the model see opaque tokens while the user still receives a cleartext-restored response.
+
+| Mode | What it does | Reversibility | Use when |
+|---|---|---|---|
+| `mask_and_restore` (with `replacement: "placeholder"`) | Replaces each occurrence with a unique placeholder (e.g. `pii_5de16c82-...`), stores a reversal map, restores cleartext on egress to the client | Yes — round-trip clean | **Default for input PII.** Model sees opaque token, user receives cleartext-restored response |
+| `redact` (with `replacement: "placeholder"`) | Replaces with a static string (e.g. `[REDACTED]`). No reversal map. | No | Category is *policy-prohibited* from leaving the firm; the reversal map itself would be a sensitive store |
+| `redact` (with `replacement: "hash"`) | Deterministic hash of the value (same input → same hash) | No | You want consistency across requests (e.g. detecting duplicates) but never need to recover the value |
+| `redact` (with `replacement: "mask"`) | Char-mask like `4111-XXXX-XXXX-1111` | No | Display-side obfuscation; rare for a gateway |
+
+**Decision rule.** Use `mask_and_restore` for input PII by default; use `redact` only for policy-prohibited categories where the reversal map itself would be a compliance liability, or for output-side filtering of categories that shouldn't reach the user even if the model produces them. See `specs/reference-architecture-a.md` §4.6 for the fuller treatment (including the direction × mode table and the methodology binding to the Use Case Inventory's Required Mitigations column).
+
 **Restart Grepture to load the new rules:**
 
 ```bash
