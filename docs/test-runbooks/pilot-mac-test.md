@@ -305,13 +305,59 @@ receipt of the payment to sort code 12-34-56 account number 87654321.
 
 ### 7.4 Side-by-side verification
 
-For each prompt, pull the matched log block and run:
+Grepture writes one JSON object per request to stdout. The pedagogically important fields:
+
+| Field | Meaning |
+|---|---|
+| `request_body` | The payload **as forwarded to Anthropic** (tokenised if rules fired) |
+| `original_request_body` | The payload **as received from LibreChat** (raw, with PII in cleartext). `null` if no rules fired. |
+| `rules_applied` | Array of rule names that matched. Empty `[]` means no rules fired. |
+| `target_url` | Upstream destination (should be `https://api.anthropic.com/v1/messages`) |
+| `status_code` | HTTP status from Anthropic |
+| `prompt_tokens` / `completion_tokens` | Anthropic's usage counts |
+
+Pull the relevant fields for the most recent POST with `jq`:
 
 ```bash
-docker logs grepture 2>&1 | grep -A 5 'inbound\|outbound' | tail -40
+docker logs grepture --tail 50 2>&1 | \
+  jq 'select(.method == "POST") |
+      {rules_applied,
+       original_request_body,
+       request_body,
+       target_url,
+       status_code}' | tail -60
 ```
 
-`[verify]` — Grepture's exact log format (key names for inbound/outbound request bodies) is not documented in the public README. After your first test prompt, inspect the log structure and adjust the grep pattern accordingly. The functional check is the same regardless: confirm raw values present pre-tokenisation, placeholders present post-tokenisation.
+For each test prompt: confirm `rules_applied` is non-empty, `original_request_body` carries the raw PII, and `request_body` carries the tokenised placeholders (`{{NI_xxx}}`, `{{PERSON_xxx}}`, etc.).
+
+### 7.5 Friendlier log views (optional)
+
+Three options, easiest first:
+
+**(a) Docker Desktop's built-in log viewer (zero install).** Click the `grepture` container in Docker Desktop → Logs tab. Has search, pause, and auto-scroll. Works but is one-line-per-event with no JSON pretty-printing.
+
+**(b) Filtered colour `jq` tail (terminal, one command).** Real-time, colour-coded, focuses on the pedagogically relevant fields:
+
+```bash
+docker logs grepture -f --tail 0 2>&1 | \
+  jq -C 'select(.method == "POST") |
+         {time: .duration_ms,
+          status: .status_code,
+          rules: .rules_applied,
+          raw: (.original_request_body[0:150] // "no rule fired"),
+          sent: .request_body[0:150]}'
+```
+
+**(c) Dozzle (web UI, best for showing prospects).** Single-container, no config, real-time log streaming with search and multi-container side-by-side view:
+
+```bash
+docker run -d --name dozzle \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -p 8888:8080 \
+  amir20/dozzle:latest
+```
+
+Then open `http://localhost:8888` and pick `grepture` from the sidebar. Pin `librechat-api` alongside it to watch the full request→tokenise→response loop in one screen. This is the demo-friendly path for FS prospects.
 
 ---
 
@@ -419,7 +465,7 @@ Each `[verify]` flag in §4–§8 marks a place where the official docs were sil
 - §5.3 — Apple Silicon MongoDB override still required
 - §6 — exact Sonnet 4.6 model slug
 - §7.2 — NI number test value vs regex strictness
-- §7.4 — Grepture log key names for inbound/outbound bodies
+- ~~§7.4 — Grepture log key names for inbound/outbound bodies~~ — **resolved 2026-05-20:** JSON-per-line with `original_request_body` (raw, pre-tokenisation) and `request_body` (forwarded, post-tokenisation), plus `rules_applied` as the array of matching rule names. §7.5 added with Docker Desktop / jq / Dozzle viewer options.
 - §8.3 — mitmproxy CA trust in the Grepture container
 
 ### 11.2 Likely-to-bite items
