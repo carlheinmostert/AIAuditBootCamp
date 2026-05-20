@@ -53,7 +53,7 @@ cd grepture
 
 ### 4.2 Configure environment
 
-Grepture's documented env vars are (verified against `github.com/grepture/proxy` README, 2026-05-20):
+Grepture's documented + source-confirmed env vars (verified against `github.com/grepture/proxy` README and `src/config.ts`, 2026-05-20):
 
 | Variable | Purpose | This-runbook value |
 |---|---|---|
@@ -61,6 +61,8 @@ Grepture's documented env vars are (verified against `github.com/grepture/proxy`
 | `GREPTURE_API_KEY` | Optional Bearer token clients must present | `local-pilot-test` |
 | `GREPTURE_RULES_FILE` | Path to detection/redaction rules JSON | `/app/rules.json` |
 | `GREPTURE_PLUGINS` | Comma-separated plugin module paths | leave blank |
+| `AI_ENABLED` | Enable AI-based detection (NER for person names, prompt-injection detection, toxicity) | `true` |
+| `GREPTURE_ANTHROPIC_TARGET` | Upstream Anthropic API base URL (undocumented; defaults to `https://api.anthropic.com`) | leave default |
 
 Create `.env` in the `grepture/` directory:
 
@@ -69,10 +71,13 @@ cat > .env <<'EOF'
 PORT=4001
 GREPTURE_API_KEY=local-pilot-test
 GREPTURE_RULES_FILE=/app/rules.json
+AI_ENABLED=true
 EOF
 ```
 
-`[verify]` — Grepture's README documents the env vars above but does **not** explicitly document an env var for the upstream Anthropic API key or for the tokenisation salt. The README's worked examples show the upstream key being forwarded **per-request** by the client via the `X-Grepture-Auth-Forward: Bearer sk-ant-...` header, and a target URL via the `X-Grepture-Target` header. **Read `grepture/README.md` after cloning and confirm whether (a) a static upstream key can be set via env var, and (b) whether the tokenisation salt is configured in `rules.json` rather than in env.**
+**Important — first-startup time.** With `AI_ENABLED=true`, Grepture downloads the NER model (`Xenova/distilbert-base-multilingual-cased-ner-hrl`, ~270 MB) on first container start. Expect 30–60 seconds before the proxy is ready to serve requests. Watch progress via `docker logs -f grepture`.
+
+**Upstream key handling (resolved 2026-05-20).** Grepture does **not** store the upstream Anthropic key in any env var — the client (LibreChat in this runbook) sends it per-request via the standard `x-api-key` header, which Grepture forwards to `api.anthropic.com`. See §5.2 for the LibreChat-side config. The tokenisation salt is configured inside `rules.json` per rule (`token_prefix`), not via env.
 
 ### 4.3 Author a minimal `rules.json`
 
