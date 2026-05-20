@@ -1,6 +1,6 @@
 # Reference Architecture A — Brokered Chat with Optional Agentic Tool Calls via MCP
 
-**Version:** v0.4 (Draft, 2026-05-20)
+**Version:** v0.5 (Draft, 2026-05-20)
 **Status:** Methodology IP. Vendor-neutral. Specifies the architecture, not the products that fill it.
 **Owner:** AI Audit Boot Camp methodology
 **Companion documents:** [content-gateway-specification.md](content-gateway-specification.md), [reference-architecture-b.md](reference-architecture-b.md) *(forthcoming)*, [capability-watchlist.md](capability-watchlist.md) *(forthcoming)*
@@ -248,6 +248,25 @@ Cross-reference of the Gateway Specification's G1–G10 capabilities against Arc
 
 **Net assessment.** Architecture A satisfies the Gateway Specification fully for G1, G6, G7, G8, G9, G10. Partially for G2 (Frontend-dependent), G5 (Solo can omit MCP Gateway). Weak for G3 (market gap), G4 (different from user-laptop semantics, not necessarily a defect — depends on Use Case).
 
+### 4.5 Use Case Suitability — Echo-back vs Reasoning-about
+
+Architecture A's reversible tokenisation handles **echo-back** Use Cases cleanly but cannot handle **reasoning-about** Use Cases. This is a structural limitation, not a tuning question — no `rules.json` change, no NER model upgrade, no policy refinement resolves it. Use Cases that require the model to reason about PII values must route through Architecture B (local model with direct access to cleartext) or a different pattern. This applies regardless of Firm-Size Profile.
+
+The two Use Case shapes:
+
+- **Echo-back Use Case.** The model reproduces tokenised entities verbatim in its response. The Anonymisation Proxy's `mask_and_restore` restores the placeholders to cleartext on egress to the client, yielding a clean round-trip. Examples: drafting an email to a named contact, writing a reply about a known matter, summarising a record where the entities are mentioned but not analysed. Architecture A handles these cleanly.
+- **Reasoning-about Use Case.** The model must inspect, classify, or reason about the actual values of entities — not merely echo them. The model sees only `pii_xxx` / `ner_xxx` placeholders and cannot meaningfully answer. Examples: "is this email from a sanctioned domain?", "is this a UK or US phone number?", "find duplicate contacts in this list", or asking the model to perform PII detection or anonymisation (which the gateway has already done, blindly to the model). Architecture A *cannot* serve these.
+
+| Use case shape | Example | Architecture A? |
+|---|---|---|
+| Echo-back | "Draft an email to John at \<email\> about the Q3 review." | ✓ Yes — `mask_and_restore` round-trips cleanly |
+| Echo-back | "Summarise this contact record for my notes." | ◐ Partial — names/identifiers echo back, but values the model is asked to *describe* (e.g., address line content) are placeholder-only |
+| Reasoning-about | "Is this email from a sanctioned domain?" | ✗ No — model sees `pii_email_1`, cannot inspect the domain |
+| Reasoning-about | "Is this a UK or US phone number?" | ✗ No — model sees `pii_phone_1`, cannot inspect the country code |
+| Reasoning-about | "Find duplicate contacts in this list." | ✗ No — model sees opaque placeholders, cannot compare values |
+
+The [[use-case-inventory]] in the methodology should now carry an explicit shape column (Echo-back / Reasoning-about / Mixed) for chat-UI Use Cases. Mixed Use Cases — those combining echo-back work with even one reasoning-about step — must be treated as Reasoning-about for routing decisions: the harder constraint dominates, and the whole Use Case routes through Architecture B or a different pattern.
+
 ---
 
 ## 5. Profile-Specific Guidance
@@ -444,6 +463,7 @@ When any of these signals fires, the Technology Fill section is updated, the ref
 
 ## Change log
 
+- **v0.5 (2026-05-20)** — Added **§4.5 Use Case Suitability — Echo-back vs Reasoning-about**. Names Architecture A's structural limitation explicitly: reversible tokenisation (`mask_and_restore`) round-trips cleanly for echo-back Use Cases (draft an email, write a reply) but cannot serve reasoning-about Use Cases (is this UK phone?, sanctioned domain?, find duplicates). Establishes a binary taxonomy with a Mixed-routes-as-Reasoning-about rule, and requires the Use Case Inventory to carry an explicit shape column for chat-UI Use Cases. Surfaced empirically in the 2026-05-20 Pilot test (contact summarisation showed partial output because the model saw only placeholders for email/phone/address).
 - **v0.4 (2026-05-20)** — Added **Mobile coverage** column to the §6.1 topology table and a closing **Mobile note** paragraph. Web topology covers mobile clients natively (iOS Safari, Android Chrome, Add-to-Home-Screen); desktop topology has no mobile story. Surfaces a previously-implicit advantage of the web-topology recommendation for any Client with material mobile usage.
 - **v0.3 (2026-05-20)** — Added **§6.1 Endpoint Topology and Composite Enforcement** distinguishing desktop vs web chat-UI topology on the two axes of built-in and composite enforcement (MDM + egress proxy + EDR). Renumbered the existing §6 bypass-control table as **§6.2 Bypass Control Mechanism by Profile**. Updated §5.1–5.3 Bypass Control bullets to reference §6.1.
 - **v0.2 (2026-05-18)** — Elaborated **§3.4 MCP / agentic flow** with bi-directional translation semantics and added **§3.4.1 worked example** (Siemens calendar query). Updated diagram (`diagrams/architecture-a.svg`) to show MCP Gateway's bi-directional role, LLM ↔ MCP agent loop, and Reversal Map ↔ MCP Gateway connector. Added Capability Watchlist signal for native LLM-provider token handling. Tracks Gateway Specification v0.2.
