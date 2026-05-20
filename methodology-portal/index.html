@@ -1672,10 +1672,10 @@ EOF</code></pre>
           </p>
 
           <h3>4.4 Start the gateway</h3>
-          <p>If <code>docker-compose.yml</code> ships in the repo, use it:</p>
-<pre><code>docker compose up -d
-docker compose ps</code></pre>
-          <p>If only a <code>Dockerfile</code> ships (per the README's documented quickstart):</p>
+          <p>
+            Confirmed empirically on 2026-05-20: the repo does <strong>not</strong> ship a default
+            <code>docker-compose.yml</code>. Use the Dockerfile build:
+          </p>
 <pre><code>docker build -t grepture-proxy .
 docker run -d --name grepture \
   --env-file .env \
@@ -1684,22 +1684,58 @@ docker run -d --name grepture \
   grepture-proxy
 docker ps --filter name=grepture</code></pre>
           <p>
-            <code>[verify]</code> &mdash; confirm whether the repo ships a
-            <code>docker-compose.yml</code> or only a <code>Dockerfile</code>, and adjust accordingly.
-            The README documents only <code>docker build</code> + <code>docker run</code>.
+            <strong>Note on <code>docker-compose.cloud.yml</code></strong> &mdash; the repo does ship
+            a <code>docker-compose.cloud.yml</code> that references a pre-built image at
+            <code>ghcr.io/grepture/proxy-cloud:latest</code>. That image is <strong>private</strong>
+            on GitHub Container Registry &mdash; pulling it returns <code>unauthorized</code>
+            without a GitHub PAT (<code>read:packages</code> scope) and a prior
+            <code>docker login ghcr.io</code>. For an open-source Pilot test, build from source via
+            the Dockerfile path above; for production or paid-tier use, request access to the cloud
+            image from Grepture.
           </p>
 
           <h3>4.5 Smoke test</h3>
-<pre><code>curl -sS -o /dev/null -w "%{http_code}\n" http://localhost:4001/</code></pre>
+<pre><code>curl -sS -o /dev/null -w "%{http_code}\n" \
+  -H "Authorization: Bearer local-pilot-test" \
+  http://localhost:4001/</code></pre>
+          <p><strong>How to read the response:</strong></p>
+          <table>
+            <thead>
+              <tr><th>HTTP code</th><th>Meaning</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>200</code>, <code>404</code>, <code>405</code></td>
+                <td>Container is listening and responding. <code>404</code> on <code>/</code> is normal when no root endpoint is defined.</td>
+                <td>Proceed to §5.</td>
+              </tr>
+              <tr>
+                <td><code>401</code></td>
+                <td>Container is up and auth middleware is alive, but your Bearer token doesn't match. <strong>This is also a pass signal</strong> for liveness &mdash; only the auth check failed.</td>
+                <td>Confirm <code>GREPTURE_API_KEY</code> in <code>grepture/.env</code> matches the token in the curl header (default in this runbook: <code>local-pilot-test</code>).</td>
+              </tr>
+              <tr>
+                <td>Connection refused / timeout</td>
+                <td>Container is not listening.</td>
+                <td>Inspect logs: <code>docker logs grepture --tail 100</code>. Confirm <code>docker ps --filter name=grepture</code> shows the container as <code>Up</code>.</td>
+              </tr>
+            </tbody>
+          </table>
           <p>
-            <code>[verify]</code> &mdash; Grepture's README does not explicitly document a
-            <code>/health</code> endpoint. If <code>/</code> returns <code>404</code>, try
-            <code>/healthz</code>, <code>/status</code>, or <code>/v1/health</code>. Any 2xx or 405
-            on a known path confirms the container is listening; only a connection refused indicates
+            If the gateway is alive but <code>/</code> 404s with auth, try known health paths to
+            find the real one:
+          </p>
+<pre><code>for path in /health /healthz /status /v1/health; do
+  echo -n "GET $path &rarr; "
+  curl -sS -o /dev/null -w "%{http_code}\n" \
+    -H "Authorization: Bearer local-pilot-test" \
+    "http://localhost:4001${path}"
+done</code></pre>
+          <p>
+            Confirmed empirically on 2026-05-20: bare <code>GET /</code> with the Bearer token
+            returns 401 when auth is enabled &mdash; that 401 is the liveness signal here, not a
             failure.
           </p>
-          <p>If the container is not listening:</p>
-<pre><code>docker logs grepture --tail 100</code></pre>
 
           <hr/>
 
@@ -1985,8 +2021,8 @@ docker image prune -f</code></pre>
           <ul>
             <li>§4.2 &mdash; Grepture upstream API key handling (env var vs per-request header)</li>
             <li>§4.3 &mdash; <code>rules.json</code> exact schema</li>
-            <li>§4.4 &mdash; <code>docker-compose.yml</code> vs <code>Dockerfile</code>-only in repo</li>
-            <li>§4.5 &mdash; health-check endpoint path</li>
+            <li><del>§4.4 &mdash; <code>docker-compose.yml</code> vs <code>Dockerfile</code>-only in repo</del> &mdash; <strong>resolved 2026-05-20:</strong> no default compose file; build from Dockerfile. A <code>docker-compose.cloud.yml</code> exists but references a private ghcr.io image.</li>
+            <li><del>§4.5 &mdash; health-check endpoint path</del> &mdash; <strong>partially resolved 2026-05-20:</strong> bare <code>GET /</code> returns <code>401</code> when auth is on (liveness pass); exact health endpoint still TBD.</li>
             <li>§5.2 &mdash; <code>ANTHROPIC_REVERSE_PROXY</code> integration mode (direct vs header-shim)</li>
             <li>§5.3 &mdash; Apple Silicon MongoDB override still required</li>
             <li>§6 &mdash; exact Sonnet 4.6 model slug</li>
