@@ -221,6 +221,28 @@ Wait ~30 seconds for MongoDB and the API service to be healthy:
 docker compose logs api --tail 50
 ```
 
+### 5.5 Mobile smoke test (optional)
+
+Confirms that the same LibreChat deployment is reachable from a phone or tablet on the same Wi-Fi network — i.e. that web topology gives you mobile coverage for free, with the same gateway chokepoint and audit trail.
+
+Find your Mac's LAN IP:
+
+```bash
+ipconfig getifaddr en0
+```
+
+From your iPhone or Android device (on the same Wi-Fi):
+
+1. Open Safari / Chrome
+2. Navigate to `http://<your-mac-ip>:3080` (e.g. `http://192.168.1.42:3080`)
+3. Log in with the same credentials you'll use on desktop
+4. Send a test chat message
+5. Confirm in Grepture's logs (`docker logs grepture --tail 50`) that the request flowed through the gateway — identical egress treatment to desktop browser traffic
+
+On iOS, **Add to Home Screen** (Share button → Add to Home Screen) gives an app-like icon using LibreChat's `apple-touch-icon`. This is the closest the LibreChat project gets to a native mobile app — there is no separate iOS or Android app, and none is needed.
+
+**Methodology note.** This is the §6.1 mobile-coverage claim in `specs/reference-architecture-a.md` made tangible. Desktop-topology UIs (Cherry Studio, Jan) have no mobile equivalent at all — if a Client's operators do any meaningful work on phones, web topology is the only honest choice regardless of the desktop composite-enforcement story.
+
 ---
 
 ## 6. Step 3 — First login

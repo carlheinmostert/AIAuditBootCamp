@@ -1,6 +1,6 @@
 # Reference Architecture A — Brokered Chat with Optional Agentic Tool Calls via MCP
 
-**Version:** v0.3 (Draft, 2026-05-20)
+**Version:** v0.4 (Draft, 2026-05-20)
 **Status:** Methodology IP. Vendor-neutral. Specifies the architecture, not the products that fill it.
 **Owner:** AI Audit Boot Camp methodology
 **Companion documents:** [content-gateway-specification.md](content-gateway-specification.md), [reference-architecture-b.md](reference-architecture-b.md) *(forthcoming)*, [capability-watchlist.md](capability-watchlist.md) *(forthcoming)*
@@ -300,16 +300,18 @@ Chat-UI candidates split into two topologies. **Desktop topology** is a per-user
 
 Enforceability of the chokepoint is a two-axis question, not a binary. The first axis is **built-in enforcement** — where the gateway chokepoint sits inside the architecture itself: application-layer for desktop topology (each install must be configured, and a user with provider-settings access can in principle leave the sanctioned path), server-layer for web topology (a single outbound chokepoint that no user can edit around without leaving the sanctioned tool). The second axis is **composite enforcement** — whether the firm already runs MDM + corporate egress proxy / DNS filtering + EDR around the endpoint. In firms that do, the chokepoint effectively moves from the application layer to the network layer: direct Anthropic egress is blocked, configuration drift is repaired by MDM, and bypass attempts generate EDR alerts rather than silent egress.
 
-| Topology | Built-in gateway enforcement | Composite enforcement (with MDM + egress proxy + EDR) | Honest Profile fit |
-|---|---|---|---|
-| **Desktop** (Cherry Studio, Jan) | Weak — per-endpoint config; user with provider-settings access can leave the sanctioned path | Strong — egress proxy blocks direct Anthropic egress, MDM locks/repairs config, EDR alerts on bypass attempts | Solo (composite absent but risk surface small); Pilot/Enterprise only if mature MDM + egress + EDR demonstrated |
-| **Web** (LibreChat, Open WebUI, TypingMind Custom) | Strong by default — single server-side chokepoint; no bypass without leaving the sanctioned tool | Adds depth but not required | Pilot and Enterprise default |
+| Topology | Built-in gateway enforcement | Composite enforcement (with MDM + egress proxy + EDR) | Mobile coverage | Honest Profile fit |
+|---|---|---|---|---|
+| **Desktop** (Cherry Studio, Jan) | Weak — per-endpoint config; user with provider-settings access can leave the sanctioned path | Strong — egress proxy blocks direct Anthropic egress, MDM locks/repairs config, EDR alerts on bypass attempts | None — desktop UIs have no mobile client; operators on phones cannot use the sanctioned tool | Solo (composite absent but risk surface small); Pilot/Enterprise only if mature MDM + egress + EDR demonstrated |
+| **Web** (LibreChat, Open WebUI, TypingMind Custom) | Strong by default — single server-side chokepoint; no bypass without leaving the sanctioned tool | Adds depth but not required | Native — same web app loads in iOS Safari and Android Chrome; Add-to-Home-Screen gives an app-like icon; gateway chokepoint and audit trail are identical to desktop browser access | Pilot and Enterprise default |
 
 The Profile mapping that falls out:
 
 - **Solo:** Desktop topology fine. Composite controls typically absent, but the risk surface is small (single operator, owner-attested).
 - **Pilot:** Web topology preferred. Desktop topology viable only if the firm explicitly demonstrates mature MDM + egress proxy + EDR coverage.
 - **Enterprise:** Web topology preferred. Same composite-enforcement layer that powers Bypass Control (see §6.2) makes desktop sanctioned-UI topology viable as an alternative.
+
+**Mobile note (added 2026-05-20).** Web topology covers mobile clients for free — the central deployment is reachable from iOS Safari and Android Chrome with no per-device wiring, no separate app, and the same server-side gateway chokepoint and audit trail. Desktop topology has no mobile story at all: operators on phones must either fall back to a different tool (which is the bypass channel) or wait until they're back at a workstation. For Clients with material mobile usage (sales, advisors in the field, weekend reading), web topology is the only honest choice regardless of the desktop composite-enforcement story.
 
 ### 6.2 Bypass Control Mechanism by Profile
 
@@ -442,6 +444,7 @@ When any of these signals fires, the Technology Fill section is updated, the ref
 
 ## Change log
 
+- **v0.4 (2026-05-20)** — Added **Mobile coverage** column to the §6.1 topology table and a closing **Mobile note** paragraph. Web topology covers mobile clients natively (iOS Safari, Android Chrome, Add-to-Home-Screen); desktop topology has no mobile story. Surfaces a previously-implicit advantage of the web-topology recommendation for any Client with material mobile usage.
 - **v0.3 (2026-05-20)** — Added **§6.1 Endpoint Topology and Composite Enforcement** distinguishing desktop vs web chat-UI topology on the two axes of built-in and composite enforcement (MDM + egress proxy + EDR). Renumbered the existing §6 bypass-control table as **§6.2 Bypass Control Mechanism by Profile**. Updated §5.1–5.3 Bypass Control bullets to reference §6.1.
 - **v0.2 (2026-05-18)** — Elaborated **§3.4 MCP / agentic flow** with bi-directional translation semantics and added **§3.4.1 worked example** (Siemens calendar query). Updated diagram (`diagrams/architecture-a.svg`) to show MCP Gateway's bi-directional role, LLM ↔ MCP agent loop, and Reversal Map ↔ MCP Gateway connector. Added Capability Watchlist signal for native LLM-provider token handling. Tracks Gateway Specification v0.2.
 - **v0.1 (2026-05-18)** — Initial draft. Component roles, data flows, Profile-specific guidance, Technology Fill snapshot based on May 2026 vendor research, Capability Watchlist signals.
