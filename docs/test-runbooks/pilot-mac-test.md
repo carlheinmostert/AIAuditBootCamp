@@ -35,15 +35,7 @@ cd ~/dev/arch-a-test
 
 ## 3. Reference architecture
 
-```
-+---------+        +-------------------+        +----------------+        +--------------------+
-| Browser | -----> | LibreChat         | -----> | Grepture proxy | -----> | api.anthropic.com  |
-| :3080   |  HTTP  | (Docker, :3080)   |  HTTP  | (Docker, :4001)|  HTTPS | (LLM Provider)     |
-+---------+        +-------------------+        +----------------+        +--------------------+
-                          ^                            |
-                          |  reversed response         |  tokenised egress only
-                          +----------------------------+
-```
+![Pilot tier reference architecture: Browser → LibreChat → Grepture → Anthropic API](diagrams/pilot-architecture.svg)
 
 LibreChat is wired (via `ANTHROPIC_REVERSE_PROXY`) to send every Anthropic API call to the Grepture proxy on `localhost:4001`. Grepture applies reversible tokenisation, forwards the tokenised request to Anthropic, receives the response, reverses the tokens, and returns the cleartext response to LibreChat. The audit trail lives in Grepture's logs.
 
