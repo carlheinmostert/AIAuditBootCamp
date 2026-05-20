@@ -177,18 +177,22 @@ Edit `.env` and set the following keys (the file ships with many keys; only thes
 
 | Variable | Value | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | `sk-ant-...` (your real key) | LibreChat forwards this to the configured reverse proxy. |
-| `ANTHROPIC_REVERSE_PROXY` | `http://host.docker.internal:4001/proxy/` | LibreChat in Docker reaches Mac-host services via `host.docker.internal`. |
+| `ANTHROPIC_API_KEY` | `sk-ant-...` (your real key) | LibreChat sends this as the `x-api-key` header. Grepture forwards it upstream to Anthropic. |
+| `ANTHROPIC_REVERSE_PROXY` | `http://host.docker.internal:4001/anthropic/local-pilot-test` | The path embeds the Grepture key. LibreChat in Docker reaches Mac-host services via `host.docker.internal`. |
 | `PORT` | `3080` | Default; leave as-is. |
 
 Verified against `docs.librechat.ai/docs/configuration/dotenv` (2026-05-20): `ANTHROPIC_REVERSE_PROXY` is the canonical variable name; `ANTHROPIC_API_KEY` is the canonical key variable; `PORT` defaults to `3080`.
 
-`[verify]` — the exact reverse-proxy URL path Grepture expects is **the principal integration risk** in this runbook. Two scenarios:
+**Resolved 2026-05-20 — no shim needed.** Grepture exposes an undocumented "BYOK" (Bring Your Own Key) route at `/anthropic/<grepture-key>/*` that handles this case natively (source: `grepture/src/proxy/anthropic-byok-middleware.ts`). The route:
 
-1. **Best case:** Grepture exposes an Anthropic-protocol-compatible endpoint at some path (e.g. `/v1/messages` or `/proxy/v1/messages`) where `ANTHROPIC_REVERSE_PROXY` can point directly. In this case `http://host.docker.internal:4001/proxy/` (or similar) is correct and no header manipulation is needed.
-2. **Documented case:** Grepture's README shows usage via two custom headers — `X-Grepture-Target: https://api.anthropic.com/v1/messages` and `X-Grepture-Auth-Forward: Bearer sk-ant-...`. LibreChat's `ANTHROPIC_REVERSE_PROXY` does not natively inject custom headers, so this case requires either (a) a Grepture configuration mode that hard-pins the target URL and forwards a stored upstream key, or (b) a tiny intermediate shim (e.g. an nginx or Caddy container) that injects the two headers before passing to Grepture.
+1. Reads the Grepture key from the URL path (in this runbook: `local-pilot-test`, matching `GREPTURE_API_KEY` in `grepture/.env`).
+2. Reads the upstream Anthropic key from the standard `x-api-key` header (LibreChat sends this automatically when `ANTHROPIC_API_KEY` is set).
+3. Internally sets `Authorization: Bearer <grepture-key>` so Grepture's `proxyHandler` auth gate is satisfied.
+4. Forwards to `https://api.anthropic.com/v1/messages` (or whatever `GREPTURE_ANTHROPIC_TARGET` resolves to, default upstream) with the original `x-api-key` preserved on the outbound call.
 
-**Before proceeding past this step**, read `grepture/README.md` and confirm which mode the proxy supports. If only the header-mode is supported, insert a shim container between LibreChat and Grepture, or use Grepture's "rules-pinned target" mode if one exists.
+This means LibreChat needs no custom headers and no intermediate shim container — the standard LibreChat-→-Anthropic reverse-proxy mechanism works as-is, with Grepture in the middle doing reversible tokenisation per `rules.json`.
+
+For comparison, the README-documented `/proxy/` route requires `X-Grepture-Target` and `X-Grepture-Auth-Forward` headers per request, which LibreChat cannot inject natively. The BYOK route is the right path for any LibreChat-style reverse-proxy client.
 
 ### 5.3 Apple Silicon override
 
@@ -380,11 +384,11 @@ A real Pilot engagement deploys each of the above. This runbook proves only the 
 
 Each `[verify]` flag in §4–§8 marks a place where the official docs were silent, ambiguous, or where this runbook has made a working assumption. Resolve them on first execution and update this file. The flags are concentrated in:
 
-- §4.2 — Grepture upstream API key handling (env var vs per-request header)
+- ~~§4.2 — Grepture upstream API key handling (env var vs per-request header)~~ — **resolved 2026-05-20:** upstream Anthropic key is forwarded per-request via the standard `x-api-key` header (no env var on the Grepture side stores it). An undocumented `GREPTURE_ANTHROPIC_TARGET` env var pins the upstream target URL (default `https://api.anthropic.com`).
 - §4.3 — `rules.json` exact schema
 - ~~§4.4 — `docker-compose.yml` vs `Dockerfile`-only in repo~~ — **resolved 2026-05-20:** no default compose file; build from Dockerfile. A `docker-compose.cloud.yml` exists but references a private ghcr.io image.
 - ~~§4.5 — health-check endpoint path~~ — **partially resolved 2026-05-20:** bare `GET /` returns `401` when auth is on (liveness pass); exact health endpoint still TBD.
-- §5.2 — `ANTHROPIC_REVERSE_PROXY` integration mode (direct vs header-shim)
+- ~~§5.2 — `ANTHROPIC_REVERSE_PROXY` integration mode (direct vs header-shim)~~ — **resolved 2026-05-20:** Grepture's undocumented `/anthropic/<grepture-key>/*` BYOK route handles LibreChat-style reverse-proxy clients natively. No shim needed.
 - §5.3 — Apple Silicon MongoDB override still required
 - §6 — exact Sonnet 4.6 model slug
 - §7.2 — NI number test value vs regex strictness
