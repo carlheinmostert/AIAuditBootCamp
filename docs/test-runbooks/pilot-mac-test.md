@@ -79,44 +79,98 @@ EOF
 
 **Upstream key handling (resolved 2026-05-20).** Grepture does **not** store the upstream Anthropic key in any env var — the client (LibreChat in this runbook) sends it per-request via the standard `x-api-key` header, which Grepture forwards to `api.anthropic.com`. See §5.2 for the LibreChat-side config. The tokenisation salt is configured inside `rules.json` per rule (`token_prefix`), not via env.
 
-### 4.3 Author a minimal `rules.json`
+### 4.3 Author a `rules.json`
 
-Grepture loads its detection and reversible-tokenisation rules from a JSON file mounted at `GREPTURE_RULES_FILE`. A minimal Pilot-test rule set covering UK NI numbers, person names, sort codes, and account numbers:
+Grepture loads its detection and reversible-tokenisation rules from a JSON file mounted at `GREPTURE_RULES_FILE`. Schema confirmed against `grepture/src/types.ts` and `grepture/rules.example.json` (2026-05-20): a **bare JSON array** of rule objects (not wrapped in `{ "rules": [...] }`).
+
+**Two detection layers are available:**
+
+| Action `type` | Detector | Categories (closed set) | Requires `AI_ENABLED=true` |
+|---|---|---|---|
+| `redact_pii` | Built-in regex | `email`, `phone`, `ssn`, `credit_card`, `ip_address`, `address`, `name`, `date_of_birth` | No |
+| `ai_detect_pii` | NER model | `person`, `location`, `organization` | Yes |
+| `ai_detect_injection` | Prompt-injection classifier | (single threshold-based detector) | Yes |
+| `ai_detect_toxicity` | Toxic-content classifier | `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, `identity_hate` | Yes |
+| `ai_detect_dlp` | Code/secret detector | `source_code`, `credentials`, `internal_document`, `financial_data` | Yes |
+| `ai_detect_compliance` | Compliance-domain classifier | `healthcare`, `financial`, `legal`, `insurance` | Yes |
+
+**Important constraint.** The categories are a closed set defined in Grepture's source — you cannot supply custom regex patterns to the `redact_pii` action. UK-specific identifiers (NI number, sort code, UK-format account number) are **not** built-in. For UK FS coverage you must use either (a) a `find_replace` action with a custom regex per identifier, or (b) a custom plugin via `GREPTURE_PLUGINS`. The runbook covers (a) below.
+
+**Reversible tokenisation** requires `mode: "mask_and_restore"` (not `"redact"`) so Grepture stores a reversal map and restores the original entities in the response on the way back to LibreChat.
+
+Minimal Pilot-test rule set using both detection layers:
 
 ```bash
 cat > rules.json <<'EOF'
-{
-  "rules": [
-    {
-      "name": "uk_ni_number",
-      "match": { "regex": "\\b[A-CEGHJ-PR-TW-Z]{2}\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b" },
-      "action": "tokenize",
-      "token_prefix": "NI"
-    },
-    {
-      "name": "uk_sort_code",
-      "match": { "regex": "\\b\\d{2}-\\d{2}-\\d{2}\\b" },
-      "action": "tokenize",
-      "token_prefix": "SORT"
-    },
-    {
-      "name": "uk_account_number",
-      "match": { "regex": "\\b\\d{8}\\b" },
-      "action": "tokenize",
-      "token_prefix": "ACCT"
-    },
-    {
-      "name": "person_name",
-      "match": { "ner": "PERSON" },
-      "action": "tokenize",
-      "token_prefix": "PERSON"
-    }
-  ]
-}
+[
+  {
+    "id": "tokenize-regex-pii-input",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Tokenize regex-detected PII on input (reversible)",
+    "description": "Built-in regex PII across email, phone, SSN, credit card, IP, address, name, DOB. Reversible.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "redact_pii",
+        "enabled": true,
+        "categories": ["email", "phone", "ssn", "credit_card", "ip_address", "address", "name", "date_of_birth"],
+        "replacement": "placeholder",
+        "mode": "mask_and_restore",
+        "token_prefix": "pii_",
+        "ttl_seconds": 3600
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "tokenize-ai-pii-input",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Tokenize NER-detected PII on input (reversible)",
+    "description": "AI/NER PII across person, location, organization. Requires AI_ENABLED=true.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "ai_detect_pii",
+        "enabled": true,
+        "categories": ["person", "location", "organization"],
+        "replacement": "placeholder",
+        "mode": "mask_and_restore",
+        "token_prefix": "ner_",
+        "ttl_seconds": 3600
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  }
+]
 EOF
 ```
 
-`[verify]` — the exact `rules.json` schema (field names `match`/`action`/`regex`/`ner`/`token_prefix`) is illustrative. Confirm the actual schema in the Grepture README or `examples/` directory of the cloned repo before relying on this rule set. The structural intent is what matters: regex rules for fixed-format identifiers, NER rules for free-form names, with reversible tokenisation as the action.
+**UK FS extension (optional).** To add NI number, sort code, and UK-format account number coverage, append additional rules using `find_replace` actions with custom regex patterns. Example pattern for NI number: `\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b`. The reversibility story is weaker with `find_replace` than with `mask_and_restore`; for a serious UK FS deployment, prefer a custom plugin via `GREPTURE_PLUGINS`.
+
+**Restart Grepture to load the new rules:**
+
+```bash
+docker stop grepture && docker rm grepture
+docker run -d --name grepture --env-file .env -p 4001:4001 \
+  -v "$(pwd)/rules.json:/app/rules.json:ro" grepture-proxy
+docker logs -f grepture
+```
 
 ### 4.4 Start the gateway
 
@@ -458,7 +512,7 @@ A real Pilot engagement deploys each of the above. This runbook proves only the 
 Each `[verify]` flag in §4–§8 marks a place where the official docs were silent, ambiguous, or where this runbook has made a working assumption. Resolve them on first execution and update this file. The flags are concentrated in:
 
 - ~~§4.2 — Grepture upstream API key handling (env var vs per-request header)~~ — **resolved 2026-05-20:** upstream Anthropic key is forwarded per-request via the standard `x-api-key` header (no env var on the Grepture side stores it). An undocumented `GREPTURE_ANTHROPIC_TARGET` env var pins the upstream target URL (default `https://api.anthropic.com`).
-- §4.3 — `rules.json` exact schema
+- ~~§4.3 — `rules.json` exact schema~~ — **resolved 2026-05-20:** schema is a bare array of rule objects (not `{rules:[…]}`); detection is action-based (`redact_pii` regex or `ai_detect_pii` NER); categories are a closed set from `src/types.ts`; reversible tokenisation requires `mode: "mask_and_restore"`. UK-specific identifiers need `find_replace` or a custom plugin.
 - ~~§4.4 — `docker-compose.yml` vs `Dockerfile`-only in repo~~ — **resolved 2026-05-20:** no default compose file; build from Dockerfile. A `docker-compose.cloud.yml` exists but references a private ghcr.io image.
 - ~~§4.5 — health-check endpoint path~~ — **partially resolved 2026-05-20:** bare `GET /` returns `401` when auth is on (liveness pass); exact health endpoint still TBD.
 - ~~§5.2 — `ANTHROPIC_REVERSE_PROXY` integration mode (direct vs header-shim)~~ — **resolved 2026-05-20:** Grepture's undocumented `/anthropic/<grepture-key>/*` BYOK route handles LibreChat-style reverse-proxy clients natively. No shim needed.
