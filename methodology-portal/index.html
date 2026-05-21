@@ -43,7 +43,8 @@
 
       <div class="nav-section">
         <div class="nav-section-title">Demonstrators</div>
-        <a class="nav-link sub" data-pane="demo-pilot-mac" href="#demo-pilot-mac">Pilot Mac Test (Architecture A)</a>
+        <a class="nav-link sub" data-pane="demo-pilot-mac-cloud" href="#demo-pilot-mac-cloud">Pilot Mac Test &mdash; Cloud variant (Architecture A)</a>
+        <a class="nav-link sub" data-pane="demo-pilot-mac" href="#demo-pilot-mac">Pilot Mac Test &mdash; OSS variant (Architecture A)</a>
       </div>
 
       <div class="nav-section">
@@ -1381,10 +1382,127 @@
         <div class="markdown-body"><p class="loading">Rendering…</p></div>
       </section>
 
-      <!-- ----- DEMONSTRATOR · PILOT MAC TEST (custom layout, inlined) ----- -->
+      <!-- ----- DEMONSTRATOR · PILOT MAC TEST · CLOUD VARIANT (stub) ----- -->
+      <section class="pane" id="pane-demo-pilot-mac-cloud">
+        <div class="pane-header">
+          <h1>Pilot-Tier Mac Test Runbook &mdash; Cloud variant (Architecture A)</h1>
+          <div class="pane-sub">Demonstrator · single-Mac proof-of-concept · <code>docs/test-runbooks/pilot-mac-test-cloud.md</code></div>
+        </div>
+
+        <blockquote class="dm-note">
+          <strong>About this page.</strong> This is a <strong>Demonstrator</strong> &mdash; a single-Mac
+          proof-of-concept that lets you validate Architecture A's reversible-anonymisation claim on your
+          own laptop, using <strong>Grepture Cloud</strong> as the Anonymisation Proxy. Per
+          <code>specs/reference-architecture-a.md</code> v0.7 §5, Cloud is the <strong>recommended Pilot
+          default</strong>; the OSS Docker variant (separate pane) is a companion for source-control-required
+          deployments. See the <a href="#glossary">Glossary</a> entry for "Demonstrator" for the formal
+          definition.
+        </blockquote>
+
+        <div class="markdown-body">
+          <p>
+            <strong>Variant:</strong> Pilot tier (LibreChat + Grepture Cloud + Anthropic API)<br/>
+            <strong>Target:</strong> Single MacBook, single user<br/>
+            <strong>Companion spec:</strong> <code>specs/reference-architecture-a.md</code> (v0.7, §5 and §7.6)<br/>
+            <strong>OSS Docker companion:</strong> <a href="#demo-pilot-mac">Pilot Mac Test &mdash; OSS variant</a><br/>
+            <strong>Status:</strong> Draft v0.1 (2026-05-21)
+          </p>
+
+          <blockquote class="dm-note" style="background:#fef3c7;border-left-color:#d97706;">
+            <strong>Embedded view forthcoming.</strong> The full cloud-variant runbook lives in the
+            methodology IP repo at <code>docs/test-runbooks/pilot-mac-test-cloud.md</code>. An inline
+            embedded view (mirroring the OSS variant pane below) is deferred to a future portal update;
+            the source-of-truth Markdown file is canonical in the meantime. The summary below captures
+            the methodology-level differences from the OSS variant.
+          </blockquote>
+
+          <hr/>
+
+          <h2>What the Cloud variant changes</h2>
+          <p>
+            The reference architecture is identical &mdash; Browser &rarr; LibreChat &rarr; Grepture
+            &rarr; Anthropic API &mdash; with the same chokepoint, the same trust boundary, and the
+            same reversible-tokenisation guarantee. The only thing that changes is <strong>where the
+            Grepture role runs</strong>: in this variant the Grepture box sits at
+            <code>https://proxy.grepture.com</code> (EU-hosted on Hetzner DE), reached over the public
+            internet from LibreChat on your Mac. Operator burden moves off the Mac; AGPL §13 exposure
+            disappears; reversible custom regex becomes available via the dashboard.
+          </p>
+
+          <h2>What Cloud Pro adds over OSS Docker</h2>
+          <ul>
+            <li><strong>Reversible custom regex</strong> via the dashboard's Mask &amp; restore action &mdash;
+                OSS supports only one-way <code>find_replace</code> for custom patterns.</li>
+            <li><strong>Managed rules UI</strong> with drag-reorder priority &mdash; no hand-edited
+                <code>rules.json</code> or container restarts.</li>
+            <li><strong>Before/after diff view</strong> of every request &mdash; per-request audit visible
+                in the dashboard with raw and tokenised payloads side by side.</li>
+            <li><strong>OpenTelemetry forwarding</strong> to your SIEM (Pro tier and above).</li>
+            <li><strong>30-day retention</strong> at Pro / 90-day at Business / configurable at Custom.</li>
+          </ul>
+
+          <h2>When to choose Cloud vs OSS Docker</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Factor</th>
+                <th>Cloud variant</th>
+                <th>OSS Docker variant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Setup complexity</td>
+                <td>Low (no Grepture container)</td>
+                <td>High</td>
+              </tr>
+              <tr>
+                <td>Reversible custom regex</td>
+                <td>Yes (Pro tier, Mask &amp; restore)</td>
+                <td>No (<code>find_replace</code> is one-way)</td>
+              </tr>
+              <tr>
+                <td>Audit / logging</td>
+                <td>Dashboard + OpenTelemetry export</td>
+                <td><code>docker logs</code> stdout only</td>
+              </tr>
+              <tr>
+                <td>Data residency</td>
+                <td>EU (Hetzner DE) &mdash; fixed</td>
+                <td>Wherever you self-host</td>
+              </tr>
+              <tr>
+                <td>AGPL §13 exposure</td>
+                <td>None</td>
+                <td>Yes, if running for third parties</td>
+              </tr>
+              <tr>
+                <td>When to choose</td>
+                <td><strong>Default for Solo / Pilot / Enterprise</strong></td>
+                <td>Only when source-control of proxy code is a hard requirement</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p>
+            Refer to <code>specs/reference-architecture-a.md</code> §5 (Profile-Specific Guidance) and
+            §7.6 (Grepture Capability Split) for the methodology-level reasoning.
+          </p>
+
+          <hr/>
+
+          <p>
+            <em>Cloud variant runbook is at
+            <code>docs/test-runbooks/pilot-mac-test-cloud.md</code> in the methodology IP repo;
+            embedded view coming in a future portal update.</em>
+          </p>
+        </div>
+      </section>
+
+      <!-- ----- DEMONSTRATOR · PILOT MAC TEST · OSS VARIANT (custom layout, inlined) ----- -->
       <section class="pane" id="pane-demo-pilot-mac">
         <div class="pane-header">
-          <h1>Pilot-Tier Mac Test Runbook — Architecture A End-to-End</h1>
+          <h1>Pilot-Tier Mac Test Runbook &mdash; OSS variant (Architecture A)</h1>
           <div class="pane-sub">Demonstrator · single-Mac proof-of-concept · <code>docs/test-runbooks/pilot-mac-test.md</code></div>
         </div>
 

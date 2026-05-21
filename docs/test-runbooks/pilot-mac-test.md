@@ -4,6 +4,7 @@
 **Target:** Single MacBook, single user
 **Companion spec:** [`specs/reference-architecture-a.md`](../../specs/reference-architecture-a.md)
 **Status:** Draft v0.1 (2026-05-20)
+**Recommended variant:** This runbook documents the **OSS Docker** path for source-control-required deployments. For the recommended Pilot default (Grepture Cloud Pro/Business), see [pilot-mac-test-cloud.md](pilot-mac-test-cloud.md). Per spec v0.7 §5, Cloud is the methodology default; this OSS variant remains a companion for firms that need source-control of the anonymisation proxy.
 
 ---
 
