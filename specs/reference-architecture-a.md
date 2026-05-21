@@ -1,6 +1,6 @@
 # Reference Architecture A — Brokered Chat with Optional Agentic Tool Calls via MCP
 
-**Version:** v0.7 (Draft, 2026-05-20)
+**Version:** v0.8 (Draft, 2026-05-21)
 **Status:** Methodology IP. Vendor-neutral. Specifies the architecture, not the products that fill it.
 **Owner:** AI Audit Boot Camp methodology
 **Companion documents:** [content-gateway-specification.md](content-gateway-specification.md), [reference-architecture-b.md](reference-architecture-b.md) *(forthcoming)*, [capability-watchlist.md](capability-watchlist.md) *(forthcoming)*
@@ -423,7 +423,7 @@ The methodology's canonical Architecture A anonymisation proxy is Grepture, whic
 
 | Capability | OSS (Docker) | Cloud (hosted) |
 |---|---|---|
-| Custom regex with reversible tokenisation (mask_and_restore) | ✗ | ✓ (Pro tier) |
+| Custom regex with reversible tokenisation (mask_and_restore) | ✗ | ✓ (Pro tier — Find & Replace action with Mode = Mask & Restore; Token Prefix + TTL; confirmed empirically 2026-05-21) |
 | Vocabulary / rules management dashboard | ✗ | ✓ |
 | Centralised audit log retention | ✗ | ✓ (ClickHouse, 7d/30d/90d by tier) |
 | Zero-retention ("zero-data") mode | ? | ✓ (Business tier) |
@@ -447,6 +447,7 @@ FS prospects considering self-host on AGPL-licensed proxy code should obtain leg
 | Failure | Architecture A response |
 |---|---|
 | Anonymisation Proxy unreachable | Chat Frontend blocks submission (fail-closed); operator alerted; incident logged. |
+| Anonymisation Proxy reachable but upstream LLM provider unreachable (Grepture Cloud specific) | Grepture Cloud exposes a configurable **Fallback Mode** on the API Config page with two options: **"Forward request directly"** (fail-open — request bypasses the proxy to the LLM provider) and **"Return error"** (fail-closed — request fails). Per the methodology's chokepoint-must-not-be-bypassable property, set **Fallback Mode = Return error** for Pilot+ Profiles. Trade-off: operator UX is disrupted on Grepture outage; this is the price of a non-bypassable chokepoint. |
 | Vocabulary Service stale beyond 30 days | Proxy falls back to last-good Vocabulary; Compliance alerted (Pilot/Enterprise) or Owner notified (Solo). |
 | MCP Gateway unreachable | Agentic features unavailable; non-agentic chat still works. Operator notified. |
 | Audit Aggregator unreachable | Audit events buffered locally; Proxy continues serving requests; Compliance alerted on backlog growth. |
@@ -463,6 +464,7 @@ FS prospects considering self-host on AGPL-licensed proxy code should obtain leg
 - **Reversible tokenisation** — sensitive content does not reach the LLM in plaintext; output reversal happens locally.
 - **Provider-agnosticism** — the architecture supports switching from Anthropic to another model provider without architectural change. Useful for resilience and procurement leverage.
 - **Plaintext stays inside the trust boundary** — if Proxy is self-hosted, no raw content leaves the Client's infrastructure (except the deliberately-tokenised content sent to the LLM).
+- **Cloud-tier zero-data mode option (Pro+)** — toggle on the Grepture Cloud API Config page that prevents Grepture from persisting any request/response content; only operational metadata (method, status code, latency, rules applied) is logged. Rules continue to fire in-flight. Confirm tier-functional behaviour before relying on it for regulated workloads.
 
 ### 9.2 What needs deployment-layer work
 
@@ -507,13 +509,14 @@ When any of these signals fires, the Technology Fill section is updated, the ref
 
 ## 11. Versioning
 
-- **Document version:** v0.2 (Draft, 2026-05-18)
+- **Document version:** v0.8 (Draft, 2026-05-21)
 - **Technology Fill snapshot date:** 2026-05-18
 - **Next scheduled Technology Fill refresh:** 2026-08-18 (quarterly cadence per methodology operations)
 - **Architecture revision:** triggered only by Capability Watchlist signals that materially change the architecture's component roles; not by Technology Fill changes.
 
 ## Change log
 
+- **v0.8 (2026-05-21)** — Empirical confirmation pass on the Grepture Cloud Pro dashboard. **§7.6** capability table row "Custom regex with reversible tokenisation (mask_and_restore)" expanded to record the actual cloud action mechanics: Find & Replace action with **Mode = Mask & Restore**, Token Prefix + TTL fields, confirmed empirically 2026-05-21. **§8 Failure Modes** gains a new row covering Grepture Cloud's configurable **Fallback Mode** on the API Config page (Forward request directly = fail-open vs Return error = fail-closed); methodology recommendation is **Return error** for Pilot+ Profiles per the chokepoint-must-not-be-bypassable property, with the operator-UX trade-off named. **§9.1** gains a Cloud-tier Zero-Data Mode bullet — toggle on the API Config page that prevents persistence of request/response content while rules continue to fire in-flight; tier-functional behaviour to be confirmed before regulated-workload reliance.
 - **v0.7 (2026-05-20)** — Grepture cloud-vs-OSS feature split landed across the spec following deep-research pass on grepture.com/docs. **§5 Profile recommendations** updated: Solo defaults to Grepture Cloud Pro (or OSS Docker for source-control-required deployments); Pilot defaults to Grepture Cloud Business (only tier with zero-retention mode, AI detectors, and 90-day retention); Enterprise defaults to Grepture Cloud Custom contract with DPA and 99.99% SLA. **§7.2 Anonymisation Proxy candidates** split into two rows — Grepture Cloud (Pro/Business/Custom) ★ recommended across all Profiles, and Grepture OSS Docker (AGPL-3.0) acceptable for Solo only with AGPL §13 source-disclosure caveat for consulting-firm deployments. New **§7.6 Grepture Capability Split** with the 14-capability table opening the framing that Grepture is open-core SaaS (proxy AGPL-3.0, dashboard proprietary), not a single product.
 - **v0.6 (2026-05-20)** — Added **§4.6 Mode Selection — Tokenisation vs Redaction**. Establishes `mask_and_restore` as the default mode for input PII and `redact` as the minority case for policy-prohibited categories (where the reversal map itself would be a compliance liability) or output-side filtering. Includes a modes-overview table (the four placeholder/hash/mask variants), a direction × mode table, and a one-sentence decision rule. Requires each Use Case Inventory row's Required Mitigations to name the mode explicitly (`M-Tokenise` vs `M-Redact-Forbidden`) so Compliance can verify the choice at row level. Surfaces an Inventory contradiction check: `M-Redact-Forbidden` on a category the model must reason about forces a §4.5 routing decision.
 - **v0.5 (2026-05-20)** — Added **§4.5 Use Case Suitability — Echo-back vs Reasoning-about**. Names Architecture A's structural limitation explicitly: reversible tokenisation (`mask_and_restore`) round-trips cleanly for echo-back Use Cases (draft an email, write a reply) but cannot serve reasoning-about Use Cases (is this UK phone?, sanctioned domain?, find duplicates). Establishes a binary taxonomy with a Mixed-routes-as-Reasoning-about rule, and requires the Use Case Inventory to carry an explicit shape column for chat-UI Use Cases. Surfaced empirically in the 2026-05-20 Pilot test (contact summarisation showed partial output because the model saw only placeholders for email/phone/address).

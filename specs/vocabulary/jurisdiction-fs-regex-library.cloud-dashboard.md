@@ -7,6 +7,8 @@ This file lists every pattern from the library in **single-backslash form** suit
 
 **Empirical confirmation 2026-05-20** that Grepture Cloud's Find & Replace operates on extracted message content (not raw JSON body) means bare-digit patterns are safe in cloud — the JSON-corruption risks documented in the main library §6 ordering guidance do not apply to cloud-deployed patterns. The OSS Docker proxy at `grepture/src/actions/find-replace.ts` runs `ctx.body.replace(pattern, action.replace)` on the whole JSON string; in cloud the scope is `messages[].content.text` and similar conversation fields, so structural numerics like `max_tokens:128000` and JSON keys like `thinking`/`metadata`/`messages` cannot be matched.
 
+> **Cloud action mechanics (empirically confirmed 2026-05-21):** In the Grepture Cloud dashboard, reversible patterns are configured via the **Find & Replace** action with the **Mode dropdown set to "Mask & Restore"**. Setting that mode reveals two additional fields: Token Prefix (use the rule's identifier prefix, e.g. `tok_uk_ni_`) and TTL seconds (3600 is a sensible default). Set "Apply to" to **Both** so the inbound request is masked AND the outbound response is restored. Patterns below are listed in Find Pattern form; the action and mode mechanics are uniform.
+
 For each rule below: `Find Pattern` is what to paste into the dashboard, `Replace With` is the placeholder, `Case Sensitive` should be OFF (the `(?i)` inline flag in some patterns is redundant but harmless).
 
 ---
@@ -178,3 +180,7 @@ Specific overlap-resolution pairs to set in dashboard priority order (higher rul
 - **SWIFT/BIC (3.3) anywhere in the upper band** — in cloud the JSON-key-collision risk is gone, so dashboard placement is purely about ordering against other 8-character alphanumeric patterns (LEI tail, ISIN body); no hard ordering constraint required.
 
 The reversible-layer-before-jurisdiction-block guidance from main library §6 does not apply in Cloud Pro, because cloud custom patterns participate in the reversal-map machinery themselves. The entire jurisdiction block runs as part of the reversible pipeline; ordering is purely about which placeholder label wins for overlapping shapes, not about which rule corrupts the reversal property.
+
+---
+
+**See also:** the full dashboard authoring step-by-step (login → API Config → Rules → action mode mechanics → priority drag-reorder → Apply-to scope) is in `docs/test-runbooks/pilot-mac-test-cloud.md` §5. This file specifies the patterns; the runbook specifies the dashboard procedure.

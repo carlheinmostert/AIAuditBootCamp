@@ -2,9 +2,9 @@
 
 **Variant:** Pilot tier (LibreChat + Grepture Cloud + Anthropic API)
 **Target:** Single MacBook, single user
-**Companion spec:** [`specs/reference-architecture-a.md`](../../specs/reference-architecture-a.md) (v0.7, §5 and §7.6)
+**Companion spec:** [`specs/reference-architecture-a.md`](../../specs/reference-architecture-a.md) (v0.8, §5 and §7.6)
 **OSS Docker companion:** [`pilot-mac-test.md`](pilot-mac-test.md)
-**Status:** Draft v0.1 (2026-05-21)
+**Status:** Draft v0.2 (2026-05-21)
 
 ---
 
@@ -33,7 +33,7 @@ Tick each box before starting Step 1.
 - [ ] Git installed (`git --version` returns a version)
 - [ ] An Anthropic API key with billing credit on it, captured as `sk-ant-...`
 - [ ] A **Grepture Cloud account at [app.grepture.com](https://app.grepture.com)** on **Pro tier or higher** — Pro is the minimum for reversible custom regex
-- [ ] A **Grepture API key** (`grp_...`) generated in the dashboard `[verify]` exact prefix
+- [ ] A **Grepture API key** (`gpt_...`) generated in the dashboard
 - [ ] At least 3 GB free disk (LibreChat + MongoDB + Meilisearch only; Grepture moves off-Mac)
 - [ ] At least 2 GB free RAM available to Docker Desktop (Docker Desktop → Settings → Resources)
 - [ ] Port `3080` free on `localhost` (`lsof -nP -iTCP -sTCP:LISTEN | grep -E ':3080'` returns empty)
@@ -66,17 +66,17 @@ There is no local install in this variant. The entire Grepture half of the archi
 
 Navigate to [app.grepture.com](https://app.grepture.com) and sign in to your Pro-tier (or higher) account.
 
-### 4.2 Generate or retrieve your API key
+### 4.2 Open the API Config page
 
-In the dashboard sidebar, navigate to **API Keys** `[verify]` — the exact menu label and dashboard location should be confirmed on first execution. The key is the credential LibreChat presents to authenticate against the cloud proxy.
+In the left sidebar, click **API Config** (under the Integrations section). The page is titled "API" with the subtitle "Manage your API key and proxy configuration."
 
-### 4.3 Copy the key
+### 4.3 Copy your API key
 
-Copy your `grp_...` `[verify]` exact prefix key — you will paste it into the `ANTHROPIC_REVERSE_PROXY` URL in §6.3. Store it as you would any production credential; on the dashboard side, key rotation and revocation are managed in the same panel.
+Copy your API key — format `gpt_...` — from the "API Key" panel. Use the eye icon to reveal, or click the copy icon. If you need to rotate, use the "Regenerate key" link. You will paste this key into the `ANTHROPIC_REVERSE_PROXY` URL in §6.3.
 
-### 4.4 No local install required
+### 4.4 (optional) Adjacent controls on the same page
 
-That is the entirety of "install Grepture" in this variant. Skip directly to §5 to author the rules.
+On the same API Config page you can also configure **Provider Keys** (store your upstream Anthropic key server-side instead of forwarding it per-request), **Fallback Mode** (Forward request directly = fail-open vs Return error = fail-closed), and **Zero-Data Mode** (never persist request/response content; rules still run in-flight). See §8 for when to enable these.
 
 ---
 
@@ -128,11 +128,11 @@ Patterns in that file are formatted with **single backslashes** for direct entry
 
 For each jurisdictional pattern you want active:
 
-1. **Action type:** Mask & restore (reversible redaction) `[verify]` exact label — this is the Pro-tier action that gives reversibility. **Do not use Find & Replace** for these patterns or the user will receive a placeholder in the response instead of the cleartext value.
+1. **Action type:** **Find & Replace**. On Pro tier this action exposes a **Mode** dropdown — set Mode to **"Mask & Restore"**. Two additional fields appear: **Token Prefix** (use a meaningful prefix like `tok_pii_` or `tok_za_id_`, ideally aligned with the rule's identifier) and **TTL (seconds)** (use `3600` for a one-hour reversal window during the demo). With Mode left at its default the action is one-way and the user will receive a placeholder in the response instead of the cleartext value; the "Mask & Restore" mode is the Pro-tier feature that closes that gap.
 2. **Find Pattern:** paste the pattern from the cloud-dashboard companion file (e.g. `\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b` for UK NINO) — single backslashes, no JSON escaping.
 3. **Replace With:** paste the placeholder from the library (e.g. `[UK_NI_NUMBER]`).
 4. **Case Sensitive:** off.
-5. **Apply to:** Input (or Both — see §5.5).
+5. **Apply to:** **Both** — so the inbound request is masked AND the outbound response is restored. (For one-way patterns where reversibility is not needed, leave Mode as plain Find & Replace and Apply to Input only.)
 6. **Save.**
 
 Pick which jurisdictions apply to the test scenario:
@@ -184,7 +184,7 @@ Edit `.env` and set the following keys (the file ships with many; only these mat
 | Variable | Value | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | `sk-ant-...` (your real key) | LibreChat sends this as the `x-api-key` header. Grepture Cloud forwards it upstream to Anthropic. |
-| `ANTHROPIC_REVERSE_PROXY` | `https://proxy.grepture.com/anthropic/<your-grepture-key>` | The path embeds your `grp_...` key. No `host.docker.internal` rewrite needed — this is an outbound public URL. |
+| `ANTHROPIC_REVERSE_PROXY` | `https://proxy.grepture.com/anthropic/gpt_<your-key>` | The path embeds your `gpt_...` key. No `host.docker.internal` rewrite needed — this is an outbound public URL. |
 | `PORT` | `3080` | Default; leave as-is. |
 
 Verified empirically 2026-05-21 that Grepture Cloud's BYOK route (the `/anthropic/<grepture-key>/*` path used in the OSS variant) **also works on cloud** — the same URL-embedded-key route documented in OSS `proxyHandler` is the canonical route on cloud. LibreChat needs no shim and no custom headers.
@@ -304,6 +304,10 @@ Pro tier retains 30 days of request and audit logs. Business retains 90 days. Cu
 
 Forward request/audit events to your SIEM (Splunk, Sentinel, Datadog, Elastic) via OpenTelemetry. Configure under **Integrations → OpenTelemetry** in the dashboard. This is the Pilot-tier SIEM integration path that `specs/reference-architecture-a.md` §5.2 requires; Cloud Business is the minimum tier per §5.2.
 
+### 8.7 Zero-Data Mode
+
+**Zero-Data Mode (API Config page).** Toggle to disable persistence of request/response content. Rules continue to fire in-flight; only operational metadata (method, status code, latency, rules applied, and a redacted domain) is logged. Useful for high-sensitivity demos where even tokenised content shouldn't sit in Grepture's database. Confirm functional behaviour on your tier before relying on it.
+
 ---
 
 ## 9. Mobile smoke test (optional)
@@ -365,15 +369,15 @@ A real Pilot engagement deploys each of the above. This runbook proves only the 
 
 Each `[verify]` flag in §4–§8 marks a place where the dashboard's exact label, menu location, or feature-naming convention should be confirmed on first execution and the runbook updated. The flags are concentrated in:
 
-- §2 — exact prefix for the Grepture API key (`grp_...` assumed)
-- §4.2 — exact dashboard menu label and location for **API Keys**
-- §5 — exact action-type label for reversible custom regex on Pro tier (assumed: **Mask & restore (reversible redaction)**)
+- ~~§2 — exact prefix for the Grepture API key (`grp_...` assumed)~~ — **resolved 2026-05-21:** API key prefix is `gpt_...`.
+- ~~§4.2 — exact dashboard menu label and location for **API Keys**~~ — **resolved 2026-05-21:** Dashboard menu is "API Config" (sidebar). API key prefix is `gpt_`.
+- ~~§5 — exact action-type label for reversible custom regex on Pro tier (assumed: **Mask & restore (reversible redaction)**)~~ — **resolved 2026-05-21:** Find & Replace action with Mode dropdown set to "Mask & Restore" adds Token Prefix + TTL fields.
 - §6.3 — Apple Silicon MongoDB override still required for current LibreChat
 - §7.1 — exact Sonnet 4.6 model slug exposed by LibreChat's Anthropic endpoint
 - §7.3 — `QQ` NI number test prefix vs dashboard regex strictness
 - §8.2 — exact dashboard label for **Replay**
 
-Resolve these on first execution and update this file. The two highest-value flags for the methodology are §4.2 (API key location) and §5 (reversible custom regex action-type label) — both are central to the dashboard authoring loop that distinguishes Cloud from OSS.
+Resolve the remaining flags on first execution and update this file. The two highest-value flags for the methodology — §4.2 (API key location) and §5 (reversible custom regex action-type label) — are now resolved empirically.
 
 Likely-to-bite items not specific to the cloud variant (Docker Desktop port conflicts, Apple Silicon image tags, `ALLOW_REGISTRATION`, Anthropic API key on real spend) carry over from the OSS variant's §11.2.
 
@@ -399,4 +403,5 @@ Refer to `specs/reference-architecture-a.md` §5 (Profile-Specific Guidance) and
 
 ## Change log
 
+- **v0.2 (2026-05-21)** — Empirical verify-flag closures from the Grepture Cloud Pro dashboard. **§2 / §4** API key prefix corrected from `grp_...` to `gpt_...`. **§4 Step 1** rewritten to reflect the actual dashboard layout: left sidebar → **API Config** (not "API Keys"); page titled "API"; copy key via eye/copy icon; adjacent controls (Provider Keys, Fallback Mode, Zero-Data Mode) called out on the same page. **§5.3** action-type guidance rewritten: reversible patterns use the **Find & Replace** action with **Mode = "Mask & Restore"**, which adds Token Prefix and TTL fields; Apply to = Both for end-to-end reversibility. **§6.2** `ANTHROPIC_REVERSE_PROXY` example updated to `gpt_...` placeholder. **§8.7 Zero-Data Mode** added as a new Pro-tier observability bullet. **§12** strikethrough-resolves the two highest-value verify-flags (§4.2 dashboard label, §5 action-type for reversible custom regex) plus the §2 prefix assumption.
 - **v0.1 (2026-05-21)** — Initial draft. Pilot-tier (LibreChat + Grepture Cloud + Anthropic API) end-to-end on a single Mac. Recommended variant per spec v0.7 §5. Cloud-dashboard rule authoring sourced from `specs/vocabulary/jurisdiction-fs-regex-library.cloud-dashboard.md`. `[verify]` flags concentrated on dashboard labels and menu locations; resolve on first execution.
