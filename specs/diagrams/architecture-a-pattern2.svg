@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400"
+     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowhead-navy" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e3a8a"/>
+    </marker>
+    <marker id="arrowhead-amber" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrowhead-thin" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrowhead-red" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrowhead-green" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="1400" fill="#ffffff"/>
+
+  <!-- Title block -->
+  <text x="600" y="36" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">
+    Architecture A · Pattern 2 — Proxy-hosted MCP
+  </text>
+  <text x="600" y="58" font-size="12" font-style="italic" fill="#64748b" text-anchor="middle">
+    Situational variant · MCP-aware Proxy intercepts tool_use server-side · Frontend renders only — never touches MCP
+  </text>
+  <text x="600" y="76" font-size="11" font-weight="700" fill="#1e3a8a" text-anchor="middle" letter-spacing="1.5">
+    PATTERN 2 of 2  ·  compare with Pattern 1 (Frontend-hosted MCP)
+  </text>
+
+  <!-- ============ BYPASS CONTROL (LEFT) ============ -->
+  <rect x="20" y="335" width="170" height="220" fill="#fef3c7"
+        stroke="#d97706" stroke-width="2" rx="6"/>
+  <text x="105" y="358" font-size="13" font-weight="700" fill="#92400e" text-anchor="middle">
+    ⚠ Bypass Control
+  </text>
+  <text x="105" y="372" font-size="9" font-style="italic" fill="#92400e" text-anchor="middle">
+    (load-bearing)
+  </text>
+
+  <line x1="35" y1="386" x2="175" y2="386" stroke="#d97706" stroke-width="0.75" stroke-dasharray="2,2"/>
+
+  <text x="105" y="404" font-size="10" fill="#92400e" text-anchor="middle">Without this,</text>
+  <text x="105" y="418" font-size="10" fill="#92400e" text-anchor="middle">the architecture</text>
+  <text x="105" y="432" font-size="10" fill="#92400e" text-anchor="middle">is a paper control.</text>
+
+  <line x1="35" y1="448" x2="175" y2="448" stroke="#d97706" stroke-width="0.75" stroke-dasharray="2,2"/>
+
+  <text x="105" y="466" font-size="9" font-weight="700" fill="#92400e" text-anchor="middle" letter-spacing="1.5">
+    ENFORCEMENT
+  </text>
+
+  <text x="105" y="488" font-size="10" font-weight="700" fill="#92400e" text-anchor="middle">Solo</text>
+  <text x="105" y="502" font-size="10" fill="#92400e" text-anchor="middle">Standing Order</text>
+
+  <text x="105" y="525" font-size="10" font-weight="700" fill="#92400e" text-anchor="middle">Enterprise</text>
+  <text x="105" y="539" font-size="10" fill="#92400e" text-anchor="middle">device management</text>
+  <text x="105" y="551" font-size="10" fill="#92400e" text-anchor="middle">policy</text>
+
+  <!-- Dashed protect line: Bypass Control → Chokepoint (Proxy top at y=455) -->
+  <path d="M 190 445 L 210 445 L 210 532 L 230 532" stroke="#d97706" stroke-width="1.5"
+        stroke-dasharray="6,3" marker-end="url(#arrowhead-amber)" fill="none"/>
+  <rect x="201" y="463" width="18" height="50" fill="#ffffff" stroke="#d97706" stroke-width="0.5" rx="2"/>
+  <text transform="rotate(-90 210 488)" x="210" y="492"
+        font-size="8" font-weight="700" fill="#92400e" text-anchor="middle" letter-spacing="1.5">
+    PROTECTS
+  </text>
+
+  <!-- ============ Chat Frontend (compact — no USER DEVICES wrapper) ============ -->
+  <rect x="230" y="150" width="440" height="125" fill="#ffffff"
+        stroke="#1e293b" stroke-width="2" rx="6"/>
+  <text x="450" y="178" font-size="16" font-weight="700" fill="#1e293b" text-anchor="middle">
+    Chat Frontend
+  </text>
+  <text x="450" y="196" font-size="11" font-style="italic" fill="#64748b" text-anchor="middle">
+    off-the-shelf · renders conversation only · MCP-transparent
+  </text>
+  <text x="450" y="216" font-size="11" fill="#475569" text-anchor="middle">
+    Paste · File upload · Conversation · No MCP host role
+  </text>
+
+  <text x="450" y="244" font-size="11" font-weight="600" fill="#64748b" text-anchor="middle" letter-spacing="1">
+    desktop  ·  laptop  ·  mobile  ·  tablet  ·  web
+  </text>
+  <text x="450" y="261" font-size="9" font-style="italic" fill="#94a3b8" text-anchor="middle">
+    Candidate frontends documented in Architecture A spec §2.1
+  </text>
+
+  <!-- ============ SINGLE ARROW FROM FRONTEND DOWN — RED: real client data inside firm boundary ============ -->
+  <line x1="335" y1="280" x2="335" y2="455" stroke="#dc2626" stroke-width="2"
+        marker-start="url(#arrowhead-red)" marker-end="url(#arrowhead-red)"/>
+  <text x="285" y="362" font-size="10" font-weight="600" fill="#64748b">HTTPS</text>
+  <text x="285" y="375" font-size="10" font-weight="600" fill="#64748b">all traffic</text>
+
+  <!-- ============ NO FRONTEND → MCP GATEWAY arrow exists ============ -->
+  <line x1="585" y1="280" x2="585" y2="455" stroke="#fca5a5" stroke-width="1.5"
+        stroke-dasharray="2,3" opacity="0.45"/>
+  <g opacity="0.85">
+    <line x1="576" y1="358" x2="594" y2="376" stroke="#dc2626" stroke-width="2.5"/>
+    <line x1="576" y1="376" x2="594" y2="358" stroke="#dc2626" stroke-width="2.5"/>
+  </g>
+  <text x="610" y="365" font-size="9" font-weight="700" fill="#991b1b">NO MCP path</text>
+  <text x="610" y="378" font-size="9" fill="#991b1b" font-style="italic">from Frontend</text>
+
+  <!-- ============ ANONYMISATION PROXY (expanded with nested Vocabulary + Reversal Map) ============ -->
+  <rect x="230" y="455" width="220" height="345" fill="#1e3a8a"
+        stroke="#1e3a8a" stroke-width="2" rx="6"/>
+  <text x="340" y="482" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">
+    ANONYMISATION
+  </text>
+  <text x="340" y="500" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">
+    PROXY
+  </text>
+  <text x="340" y="522" font-size="10" font-style="italic" fill="#fbbf24" text-anchor="middle" font-weight="700">
+    ◆ CHOKEPOINT ◆
+  </text>
+  <text x="340" y="538" font-size="10" font-weight="700" fill="#fbbf24" text-anchor="middle">
+    LLM + MCP traffic
+  </text>
+  <text x="340" y="560" font-size="10" fill="#dbeafe" text-anchor="middle">L1–L4 detection</text>
+  <text x="340" y="576" font-size="10" fill="#dbeafe" text-anchor="middle">Reversible tokenisation</text>
+  <text x="340" y="592" font-size="10" fill="#dbeafe" text-anchor="middle">Class-conditional policy</text>
+  <text x="340" y="608" font-size="10" fill="#dbeafe" text-anchor="middle">Per-request audit</text>
+
+  <!-- Highlight: this is what makes Pattern 2 work -->
+  <rect x="240" y="618" width="200" height="38" fill="#fbbf24" stroke="#92400e" stroke-width="1" rx="3"/>
+  <text x="340" y="633" font-size="10" font-weight="700" fill="#78350f" text-anchor="middle">
+    + MCP-AWARE
+  </text>
+  <text x="340" y="647" font-size="9" fill="#78350f" text-anchor="middle">
+    parses tool_use · dispatches MCP
+  </text>
+
+  <!-- Divider between Proxy core and nested subsystems -->
+  <line x1="245" y1="672" x2="435" y2="672" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="340" y="687" font-size="8" font-weight="700" fill="#bfdbfe" text-anchor="middle" letter-spacing="1.5">
+    ▼ PROXY-INTERNAL SUBSYSTEMS
+  </text>
+
+  <!-- Sub-block A: Vocabulary Service (nested inside Proxy) -->
+  <rect x="245" y="697" width="190" height="42" fill="#1e40af"
+        stroke="#60a5fa" stroke-width="1" rx="4"/>
+  <text x="340" y="713" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
+    Vocabulary Service
+  </text>
+  <text x="340" y="730" font-size="8.5" fill="#bfdbfe" text-anchor="middle">
+    Detection patterns · Generic + Client-specific
+  </text>
+
+  <!-- Sub-block B: Reversal Map Storage (nested inside Proxy) -->
+  <rect x="245" y="747" width="190" height="42" fill="#1e40af"
+        stroke="#60a5fa" stroke-width="1" rx="4"/>
+  <text x="340" y="763" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
+    Reversal Map Storage
+  </text>
+  <text x="340" y="780" font-size="8.5" fill="#bfdbfe" text-anchor="middle">
+    Ephemeral (routine) · Escrowed (high-stakes)
+  </text>
+
+  <!-- ============ MCP GATEWAY (right of Proxy, same y-level — relay-only) ============ -->
+  <rect x="500" y="455" width="170" height="345" fill="#3b82f6"
+        stroke="#3b82f6" stroke-width="2" rx="6"/>
+  <text x="585" y="485" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">
+    MCP Gateway
+  </text>
+  <text x="585" y="510" font-size="10" font-weight="700" fill="#fbbf24" text-anchor="middle">
+    ENFORCE allowlist
+  </text>
+  <text x="585" y="525" font-size="10" font-weight="700" fill="#fbbf24" text-anchor="middle">
+    AUDIT per call
+  </text>
+  <text x="585" y="540" font-size="10" font-weight="700" fill="#fbbf24" text-anchor="middle">
+    RELAY only
+  </text>
+
+  <text x="585" y="572" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    Validates against
+  </text>
+  <text x="585" y="586" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    MCP allowlist
+  </text>
+  <text x="585" y="608" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    Audits each call
+  </text>
+  <text x="585" y="630" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    Relays request /
+  </text>
+  <text x="585" y="644" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    response between
+  </text>
+  <text x="585" y="658" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    caller and MCP
+  </text>
+  <text x="585" y="672" font-size="10" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    server pool
+  </text>
+
+  <text x="585" y="708" font-size="9" fill="#fbbf24" text-anchor="middle" font-weight="700">
+    invoked by Proxy
+  </text>
+  <text x="585" y="722" font-size="9" fill="#bfdbfe" text-anchor="middle" font-style="italic">
+    (Pattern 2)
+  </text>
+
+  <!-- ============ KEY PATTERN-2 ARROW: Proxy ↔ MCP Gateway — RED ============ -->
+  <line x1="450" y1="555" x2="500" y2="555" stroke="#dc2626" stroke-width="2.5"
+        marker-start="url(#arrowhead-red)" marker-end="url(#arrowhead-red)"/>
+  <rect x="445" y="522" width="60" height="20" fill="#ffffff" stroke="#dc2626" stroke-width="0.5" rx="2"/>
+  <text x="475" y="536" font-size="10" font-weight="700" fill="#dc2626" text-anchor="middle" letter-spacing="0.5">
+    MCP DISPATCH
+  </text>
+
+  <!-- ============ Proxy → LLM Provider API — GREEN ============ -->
+  <line x1="340" y1="800" x2="340" y2="855" stroke="#15803d" stroke-width="2"
+        marker-start="url(#arrowhead-green)" marker-end="url(#arrowhead-green)"/>
+
+  <!-- LLM Provider API -->
+  <rect x="255" y="855" width="170" height="70" fill="#475569" stroke="#475569" rx="6"/>
+  <text x="340" y="880" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">LLM Provider API</text>
+  <text x="340" y="898" font-size="10" fill="#cbd5e1" text-anchor="middle">Anthropic · OpenAI · Azure</text>
+  <text x="340" y="913" font-size="10" fill="#cbd5e1" text-anchor="middle">Bedrock · Google · others</text>
+
+  <!-- MCP Gateway → MCP Server Pool — RED -->
+  <line x1="670" y1="555" x2="740" y2="555" stroke="#dc2626" stroke-width="2"
+        marker-start="url(#arrowhead-red)" marker-end="url(#arrowhead-red)"/>
+
+  <!-- ============ AGENT LOOP CALLOUT (Pattern 2: every hop through Proxy) ============ -->
+  <rect x="455" y="855" width="215" height="120" fill="#fef9c3"
+        stroke="#ca8a04" stroke-width="1.25" rx="6"/>
+  <text x="562" y="875" font-size="11" font-weight="700" fill="#713f12" text-anchor="middle" letter-spacing="1">
+    AGENT LOOP (Pattern 2)
+  </text>
+  <text x="562" y="893" font-size="9.5" fill="#713f12" text-anchor="middle">
+    1. LLM emits tool_use → Proxy intercepts
+  </text>
+  <text x="562" y="907" font-size="9.5" fill="#713f12" text-anchor="middle">
+    2. Proxy reverses tokens, dispatches to
+  </text>
+  <text x="562" y="919" font-size="9.5" fill="#713f12" text-anchor="middle">
+    MCP Gateway → MCP server
+  </text>
+  <text x="562" y="933" font-size="9.5" fill="#713f12" text-anchor="middle">
+    3. Result: server → Gateway → Proxy
+  </text>
+  <text x="562" y="947" font-size="9.5" fill="#713f12" text-anchor="middle">
+    4. Proxy anonymises → returns to LLM
+  </text>
+  <text x="562" y="966" font-size="9" font-weight="700" font-style="italic" fill="#713f12" text-anchor="middle">
+    Proxy mediates every hop
+  </text>
+
+  <!-- ============ NO-DIRECT-LINK annotation between LLM Provider and MCP Gateway ============ -->
+  <text x="450" y="1000" font-size="10" font-weight="700" fill="#991b1b" text-anchor="middle" letter-spacing="0.5">
+    ⚠ NO DIRECT LLM ↔ MCP GATEWAY LINK
+  </text>
+  <text x="450" y="1014" font-size="9" font-style="italic" fill="#991b1b" text-anchor="middle">
+    All MCP traffic relays through Proxy — Gateway never returns real values to LLM
+  </text>
+
+  <!-- ============ SUPPORTING SERVICES BLOCK (compact — Identity Provider + Audit Aggregator only) ============ -->
+  <rect x="740" y="140" width="430" height="240" fill="#eff6ff"
+        stroke="#1e3a8a" stroke-width="2.5" rx="8"/>
+  <text x="955" y="167" font-size="16" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+    Supporting Services
+  </text>
+  <text x="955" y="184" font-size="11" font-style="italic" fill="#475569" text-anchor="middle">
+    Shared infrastructure consumed by Frontend, Proxy, and MCP Gateway
+  </text>
+
+  <!-- Identity Provider sub-block -->
+  <rect x="770" y="205" width="370" height="75" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1" rx="4"/>
+  <text x="955" y="228" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Identity Provider</text>
+  <text x="955" y="248" font-size="10" fill="#1e293b" text-anchor="middle">Pilot / Enterprise · single sign-on</text>
+  <text x="955" y="270" font-size="9" font-style="italic" fill="#64748b" text-anchor="middle">→ Frontend</text>
+
+  <!-- Audit Aggregator sub-block -->
+  <rect x="770" y="295" width="370" height="75" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1" rx="4"/>
+  <text x="955" y="318" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Audit Aggregator</text>
+  <text x="955" y="338" font-size="10" fill="#1e293b" text-anchor="middle">Per-request events · → Firm SIEM</text>
+  <text x="955" y="360" font-size="9" font-style="italic" fill="#64748b" text-anchor="middle">← Frontend, Proxy, Gateway</text>
+
+  <!-- ============ MCP SERVER POOL (south of Supporting Services) ============ -->
+  <rect x="740" y="410" width="430" height="410" fill="#f0f9ff"
+        stroke="#1e3a8a" stroke-width="2.5" rx="8"/>
+  <text x="955" y="437" font-size="16" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+    MCP Server Pool
+  </text>
+  <text x="955" y="454" font-size="11" font-style="italic" fill="#475569" text-anchor="middle">
+    Agent tools — Per-Profile allowlist · Each treated as third-party
+  </text>
+
+  <rect x="755" y="475" width="135" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="822" y="505" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Filesystem</text>
+  <text x="822" y="525" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">server-side</text>
+  <text x="822" y="538" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">store only</text>
+
+  <rect x="900" y="475" width="135" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="967" y="500" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Code</text>
+  <text x="967" y="515" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Interpreter</text>
+  <text x="967" y="535" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">sandboxed</text>
+
+  <rect x="1045" y="475" width="115" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="1102" y="505" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Browser</text>
+  <text x="1102" y="525" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">e.g., Puppeteer</text>
+  <text x="1102" y="538" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">credential-scoped</text>
+
+  <rect x="755" y="575" width="135" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="822" y="605" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Email</text>
+  <text x="822" y="625" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">IMAP / Gmail</text>
+  <text x="822" y="638" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">scoped account</text>
+
+  <rect x="900" y="575" width="135" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="967" y="605" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">Calendar</text>
+  <text x="967" y="625" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">Google / Outlook</text>
+  <text x="967" y="638" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">read-only default</text>
+
+  <rect x="1045" y="575" width="115" height="85" fill="#ffffff" stroke="#3b82f6" stroke-width="1" rx="4"/>
+  <text x="1102" y="605" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">+ others</text>
+  <text x="1102" y="625" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">extensible</text>
+  <text x="1102" y="638" font-size="9" fill="#64748b" text-anchor="middle" font-style="italic">per allowlist</text>
+
+  <text x="955" y="700" font-size="10" fill="#475569" text-anchor="middle" font-style="italic">
+    Each MCP server: separately sanctioned · credential-scoped · audit-logged
+  </text>
+
+  <rect x="780" y="720" width="350" height="40" fill="#fef3c7" stroke="#d97706" stroke-width="1" rx="4"/>
+  <text x="955" y="738" font-size="10" font-weight="700" fill="#92400e" text-anchor="middle">
+    ⚠ Filesystem = server-side store only
+  </text>
+  <text x="955" y="753" font-size="10" fill="#92400e" text-anchor="middle">
+    NOT the user's laptop filesystem
+  </text>
+
+  <!-- ============ PER-SERVICE DASHED LINES ============ -->
+
+  <!-- Frontend → Identity Provider (auth) -->
+  <path d="M 670 200 L 720 200 L 720 232 L 770 232" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" fill="none"
+        marker-end="url(#arrowhead-thin)"/>
+  <rect x="685" y="190" width="46" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+  <text x="708" y="201" font-size="8" font-weight="700" fill="#64748b" text-anchor="middle">auth</text>
+
+  <!-- Frontend → Audit Aggregator (audit) -->
+  <path d="M 670 245 L 705 245 L 705 332 L 770 332" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" fill="none"
+        marker-end="url(#arrowhead-thin)"/>
+  <rect x="673" y="235" width="46" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+  <text x="696" y="246" font-size="8" font-weight="700" fill="#64748b" text-anchor="middle">audit</text>
+
+  <!-- Gateway → Audit Aggregator (audit) — exits Gateway right edge, routes up to Audit block -->
+  <path d="M 670 480 L 730 480 L 730 348 L 770 348" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" fill="none"
+        marker-end="url(#arrowhead-thin)"/>
+  <rect x="678" y="473" width="46" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+  <text x="701" y="484" font-size="8" font-weight="700" fill="#64748b" text-anchor="middle">audit</text>
+
+  <!-- Proxy → Audit Aggregator (audit) — exits Proxy top, routes up and over -->
+  <path d="M 420 455 L 420 400 L 790 400 L 790 380" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" fill="none"
+        marker-end="url(#arrowhead-thin)"/>
+  <rect x="425" y="392" width="46" height="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5" rx="2"/>
+  <text x="448" y="403" font-size="8" font-weight="700" fill="#64748b" text-anchor="middle">audit</text>
+
+  <!-- ============ PATTERN-2 CALLOUT BOX (left side, below Bypass Control) ============ -->
+  <rect x="20" y="600" width="170" height="220" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.25" rx="6"/>
+  <text x="105" y="622" font-size="11" font-weight="700" fill="#1e3a8a" text-anchor="middle" letter-spacing="1">
+    PATTERN 2
+  </text>
+  <text x="105" y="636" font-size="9" font-style="italic" fill="#475569" text-anchor="middle">
+    Proxy-hosted MCP
+  </text>
+  <line x1="35" y1="648" x2="175" y2="648" stroke="#1e3a8a" stroke-width="0.5" stroke-dasharray="2,2"/>
+
+  <text x="30" y="666" font-size="10" font-weight="700" fill="#1e293b">Who initiates?</text>
+  <text x="30" y="680" font-size="9" fill="#475569">LLM emits tool_use</text>
+
+  <text x="30" y="700" font-size="10" font-weight="700" fill="#1e293b">Who executes?</text>
+  <text x="30" y="714" font-size="9" fill="#475569">Anonymisation Proxy</text>
+  <text x="30" y="725" font-size="9" fill="#475569">(intercepts tool_use)</text>
+
+  <text x="30" y="745" font-size="10" font-weight="700" fill="#1e293b">Buildable today?</text>
+  <text x="30" y="759" font-size="9" fill="#b91c1c">✗ Grepture v1 lacks</text>
+  <text x="30" y="770" font-size="9" fill="#b91c1c">MCP-aware intercept</text>
+
+  <text x="30" y="789" font-size="9" font-weight="700" fill="#1e3a8a">When to choose:</text>
+  <text x="30" y="800" font-size="8.5" fill="#475569">• Multi-frontend orgs</text>
+  <text x="30" y="810" font-size="8.5" fill="#475569">  (untrusted Frontends)</text>
+  <text x="30" y="819" font-size="8.5" fill="#475569">• Unified audit at Proxy</text>
+
+  <!-- ============ LEGEND ============ -->
+  <line x1="40" y1="1230" x2="1160" y2="1230" stroke="#e2e8f0" stroke-width="1"/>
+
+  <rect x="40" y="1245" width="1120" height="145" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" rx="6"/>
+  <text x="62" y="1266" font-size="11" font-weight="700" fill="#64748b" letter-spacing="2">
+    LEGEND
+  </text>
+
+  <text x="62" y="1288" font-size="11" fill="#475569">
+    <tspan font-weight="700" fill="#dc2626">Solid red arrows</tspan> = wires carrying real client data — all internal-firm wires.
+    <tspan font-weight="700" fill="#15803d">Solid green arrow</tspan> = anonymised tokens — only on the wire crossing the firm boundary (Proxy → LLM Provider).
+  </text>
+
+  <text x="62" y="1308" font-size="11" fill="#475569">
+    <tspan font-weight="700">Per-service dashed grey lines</tspan> = specific service usage (auth or audit events). Each line terminates at the specific sub-service block it consumes.
+  </text>
+
+  <text x="62" y="1328" font-size="11" fill="#475569">
+    <tspan font-weight="700">Vocabulary Service</tspan> and <tspan font-weight="700">Reversal Map Storage</tspan> are now nested inside the Proxy as proxy-internal subsystems (not external services).
+  </text>
+
+  <text x="62" y="1348" font-size="11" fill="#475569">
+    <tspan font-weight="700">MCP Gateway</tspan> is allowlist + audit + relay only — no anonymisation responsibility. The Proxy anonymises all data including outbound MCP responses before they reach the LLM.
+  </text>
+
+  <text x="62" y="1368" font-size="10" fill="#94a3b8" font-style="italic">
+    In Pattern 2 the Proxy is MCP-aware: it parses LLM responses, intercepts tool_use blocks, reverses tokens, and dispatches to the Gateway. Every MCP hop relays through the Proxy. All internal-firm wires red; only Proxy → LLM Provider green.
+  </text>
+
+  <text x="62" y="1385" font-size="10" fill="#94a3b8" font-style="italic">
+    See Pattern 1 — the default Architecture A reference — where the Chat Frontend acts as MCP host. Pattern 1 is the buildable-today, MCP-spec-aligned default; Pattern 2 is preferred only in specific contexts (multi-frontend orgs, zero-trust Frontend, unified Proxy audit).
+  </text>
+
+</svg>

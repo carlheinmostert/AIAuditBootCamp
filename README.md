@@ -27,7 +27,7 @@ Two non-negotiable principles underpin every artifact:
 | Document | Purpose |
 |---|---|
 | [`CONTEXT.md`](CONTEXT.md) | Glossary of canonical methodology terms |
-| [`specs/content-gateway-specification.md`](specs/content-gateway-specification.md) | Vendor-neutral 10-capability specification (G1–G10) for the Content Gateway component |
+| [`specs/capability-catalogue.md`](specs/capability-catalogue.md) | Multi-dimensional capability framework for evaluating AI tools, components, and architectures. Five dimensions (Content Control G1–G10, Functional F1–F15, Operational O1–O12, Compliance C1–C10, Trust posture T1–T7) plus component evaluation matrix. Predecessor: Content Gateway Specification v0.2 |
 | [`specs/reference-architecture-a.md`](specs/reference-architecture-a.md) | Reference Architecture A — *Brokered Chat with MCP via Proxy* (Solo / Pilot / most Enterprise default) |
 | `specs/reference-architecture-b.md` | Reference Architecture B — *Native Claude Desktop + Local Gateway* (forthcoming) |
 | `specs/capability-watchlist.md` | Capability Watchlist — signals altering architecture recommendations (forthcoming) |

@@ -154,11 +154,13 @@ collapse the trust premise.
 
 ### Reference Architecture
 A standalone, vendor-neutral specification of a *full-stack* architecture
-that satisfies the Content Gateway Specification. Defines roles, data
-flows, capability-coverage, Profile-specific guidance, Bypass Control
-requirements, and Compliance posture. Separately maintained from the
-*Technology Fill* — the dated, mutable list of which products currently
-realise each role.
+that satisfies the Capability Catalogue's Content Control dimension
+(G1–G10) and supports the other four dimensions (Functional, Operational,
+Compliance, Trust posture) appropriate to the target Profile. Defines
+roles, data flows, capability-coverage, Profile-specific guidance,
+Bypass Control requirements, and Compliance posture. Separately
+maintained from the *Technology Fill* — the dated, mutable list of which
+products currently realise each role.
 
 The methodology offers two Reference Architectures:
 
@@ -195,18 +197,25 @@ Architecture A); "AnythingLLM #5234 ships" (re-qualifies AnythingLLM
 as Architecture A frontend).
 
 ### Content Gateway
-The methodology component that all content destined for an In-Scope AI
-Tool must pass through. Addresses ten capabilities (G1–G10): paste,
-file upload, URL fetch, agentic filesystem read, MCP response,
-multi-layer detection, reversal map, audit log, vocabulary management,
-class-conditional behaviour.
+The methodology component (conceptually one, operationally a composition
+of layers) that all content destined for an In-Scope AI Tool must pass
+through. Addresses ten capabilities (G1–G10): paste, file upload, URL
+fetch, agentic filesystem read, MCP allowlist enforcement + audit +
+relay, multi-layer detection, reversal map, audit log, vocabulary
+management, class-conditional behaviour.
 
-The Gateway is fully specified in
-[specs/content-gateway-specification.md](specs/content-gateway-specification.md).
-The specification is methodology IP, vendor-neutral, and stands
-independently — any qualified developer can build a Gateway that
-satisfies it; any product that satisfies it can substitute for a
-custom build.
+G1–G10 are now specified as the **Content Control** dimension of the
+Capability Catalogue
+([specs/capability-catalogue.md](specs/capability-catalogue.md), §2).
+The Catalogue (which supersedes the standalone Content Gateway
+Specification v0.2 from 2026-05-18) is methodology IP, vendor-neutral,
+and stands independently — any qualified developer can build a
+composition of components that satisfies the Content Control dimension;
+any product that satisfies a portion of it can substitute for a custom
+build for that portion. The Catalogue's other four dimensions
+(Functional, Operational, Compliance, Trust posture) frame the
+remaining decisions any candidate component must answer to be
+adoptable in a regulated firm.
 
 **Foundational design fact (validated by market research 2026-05-18):
 no single commercial product satisfies all ten capabilities today.**
