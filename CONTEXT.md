@@ -105,6 +105,8 @@ section that makes the Mitigation executable by any qualified party.
 Named vendor / tool references appear where useful and are marked
 "Reference, not endorsement."
 
+Planned future entries include MDM enforcement, Egress Proxy / DNS Filtering, and EDR as foundational Technical-category Canonical Mitigations — flagged here because Architecture A's composite-enforcement claim (see `specs/reference-architecture-a.md` §6.1) references them as if they exist.
+
 ### Engagement Snapshot
 Living Inventory + Engagement Snapshot model: the master Solutions
 Inventory evolves continuously, but each Plan freezes a version-stamped
@@ -180,6 +182,25 @@ the chat UI itself → Architecture B. Otherwise → Architecture A
 
 A Client may operate both Architectures in parallel for different
 Use Cases.
+
+### Demonstrator
+A single-host proof-of-concept artifact that operationalises a Reference
+Architecture for empirical validation. Distinct from production deployment
+templates (which target multi-user firm infrastructure) and from
+Engagement-Snapshot Plan Pack artifacts (which are Client-customised).
+Demonstrators are reproducible by methodology owners, sales engineers,
+and prospects on their own hardware — typically a single MacBook with
+Docker Desktop. They let the headline architectural claim be tested in
+under an hour without firm-scale deployment.
+
+Demonstrators are versioned and verify-flagged: each step that depends
+on an unverified vendor docs claim is marked `[verify]` so the operator
+knows where to expect deviation.
+
+Demonstrators live under `docs/test-runbooks/` in the methodology IP
+repo and are surfaced in the methodology portal under "Demonstrators".
+The first published Demonstrator is the Pilot tier Mac Test for
+Architecture A (LibreChat + Grepture + Claude API via Docker Desktop).
 
 ### Technology Fill
 The dated, mutable, per-Profile list of candidate products that realise
@@ -398,6 +419,30 @@ employee's role (e.g., a task acceptable for senior associates but not
 trainees), the role nuance is captured in the separate Role Authority
 Matrix, not by inflating the Use Case row count.
 
+### Echo-back Use Case
+A Use Case in which the model reproduces tokenised entities verbatim in
+its response. The Anonymisation Proxy's reversible tokenisation
+(`mask_and_restore`) restores the placeholders to cleartext on egress
+to the client, yielding a clean round-trip. Examples: drafting an email
+to a named contact, writing a reply about a known matter, summarising
+a record where the entities are mentioned but not analysed. Architecture
+A handles these cleanly.
+
+### Reasoning-about Use Case
+A Use Case in which the model must inspect, classify, or reason about
+the actual values of entities — not merely echo them. Examples: "is
+this email from a sanctioned domain?", "is this a UK or US phone
+number?", "find duplicate contacts in this list", or asking the model
+to perform PII detection or anonymisation (which the gateway has
+already done, blindly to the model). Architecture A *cannot* serve
+reasoning-about Use Cases, because the model literally cannot see the
+entity values — they have been replaced with opaque placeholders before
+reaching it. Reasoning-about Use Cases route through Architecture B
+(local model with direct access to cleartext) or a different pattern.
+
+Use Cases that mix both shapes are treated as Reasoning-about for
+routing decisions: the harder constraint dominates.
+
 ### Use Case Inventory
 The catalog of Use Cases for an industry. Source: pre-built Use Case
 Catalog (industry-specific) shipped with the methodology, customised in
@@ -411,6 +456,11 @@ Tier (min)`.
 
 The Acceptable Use Policy artifact is *derived from* the Use Case
 Inventory; it is a structured enumeration, not free-text prose.
+
+Chat-UI Use Case rows should carry an explicit shape column (Echo-back
+/ Reasoning-about / Mixed) so Architecture A vs Architecture B routing
+is mechanical, not interpretive. See
+`specs/reference-architecture-a.md` §4.5.
 
 ### Role Authority Matrix
 Companion artifact to the Use Case Inventory. Captures the rare cases

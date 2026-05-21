@@ -1,0 +1,600 @@
+[
+  {
+    "id": "uk-iban",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK IBAN",
+    "description": "UK IBAN: GB + 2 check digits + 4-letter bank code + 14 digits (6-digit sort code + 8-digit account number). Total 22 characters. One-way find_replace; not reversible. Order before sort code and account number rules so embedded segments do not get separately replaced.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\bGB\\d{2}[A-Z]{4}\\d{14}\\b",
+        "replace": "[UK_IBAN]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "intl-iban",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask international IBAN",
+    "description": "ISO 13616 IBAN: 2-letter country + 2-digit check + up to 30 alphanumeric BBAN. Country length varies. Ordered after UK IBAN so UK-specific replacement wins for GB strings.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b",
+        "replace": "[INTL_IBAN]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-ni-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK National Insurance number",
+    "description": "HMRC NINO format: 2 letters (excluding D, F, I, Q, U, V either position; O excluded second position) + 6 digits + suffix letter A/B/C/D. Reserved prefixes BG, GB, KN, NK, NT, TN, ZZ not excluded at regex level. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b",
+        "replace": "[UK_NI_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-companies-house",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK Companies House number",
+    "description": "8 characters: either 8 digits (England/Wales, leading 0 or 1) or 2 letters + 6 digits (SC Scotland, NI Northern Ireland, OC LLP, etc.). One-way find_replace. Ordered before UK account number so 8-letter-prefixed variant wins for company strings.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b(?:[A-Z]{2}\\d{6}|\\d{8})\\b",
+        "replace": "[UK_COMPANY_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-vat-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK VAT number",
+    "description": "Optional GB or XI prefix + 9 digits, plus optional 3-digit branch suffix (12-digit total for branch traders). Mod-97 check digit not validated. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b(?:GB|XI)?\\s?\\d{9}(?:\\d{3})?\\b",
+        "replace": "[UK_VAT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-utr",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK Unique Taxpayer Reference",
+    "description": "10 digits, optionally followed by HMRC payment marker K. Collides with NHS number and SARS TRN on shape. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{10}K?\\b",
+        "replace": "[UK_UTR]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-nhs-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK NHS number",
+    "description": "10 digits, conventionally 3-3-4 grouping with space or hyphen separators. Mod-11 checksum not validated. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{3}[- ]?\\d{3}[- ]?\\d{4}\\b",
+        "replace": "[UK_NHS_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-sort-code",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK sort code",
+    "description": "6 digits, conventional pair-hyphen-pair-hyphen-pair rendering. Collides with SA universal branch code (also 6 digits). One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{2}[- ]?\\d{2}[- ]?\\d{2}\\b",
+        "replace": "[UK_SORT_CODE]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-account-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK bank account number",
+    "description": "8 digits. Very high false-positive risk in isolation; intended as last-line catch in a UK-context deployment. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{8}\\b",
+        "replace": "[UK_ACCOUNT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "uk-passport",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask UK passport number",
+    "description": "9 digits (all UK passports since 1988). Catastrophic false-positive risk in isolation. Consider dropping or gating with literal context in production. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{9}\\b",
+        "replace": "[UK_PASSPORT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-company-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA company registration number (CIPC)",
+    "description": "CIPC post-2008 format: YYYY/NNNNNN/NN where trailing suffix indicates company type (07 private, 06 public, 08 non-profit, etc.). One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{4}/\\d{6}/\\d{2}\\b",
+        "replace": "[ZA_COMPANY_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-fsp-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask FSCA FSP number",
+    "description": "FAIS-Act-issued Financial Services Provider licence number, observed 3-6 digit range from FSCA register documents. Gated by literal FSP prefix to control false positives. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\bFSP\\s?\\d{3,6}\\b",
+        "replace": "[ZA_FSP_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-cellphone",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA cellphone number",
+    "description": "+27 or 0 prefix + ICASA mobile prefix (060-064, 071-074, 076-079, 081-084) + 7 digits. Ordered after reversible phone layer. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "(?:\\+27|0)(?:6[0-4]|7[1-46-9]|8[1-4])\\d{7}",
+        "replace": "[ZA_CELLPHONE_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-passport",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA passport number",
+    "description": "One letter + 8 digits = 9 characters. Leading letter conventionally A for standard passports, M for Maxi. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-Z]\\d{8}\\b",
+        "replace": "[ZA_PASSPORT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-vat-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA VAT vendor number",
+    "description": "SARS VAT vendor: 10 digits, leading digit 4. Cleanly distinguishable from SARS TRN (leading 0/1/2/3/9). One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b4\\d{9}\\b",
+        "replace": "[ZA_VAT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-tax-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SARS income tax reference number",
+    "description": "SARS TRN: 10 digits, leading digit 0/1/2/3/9. Collides with UK UTR and NHS number on shape. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[01239]\\d{9}\\b",
+        "replace": "[ZA_TAX_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-id-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA national ID number",
+    "description": "13-digit Home Affairs national ID: YYMMDD + 4-digit sequence + citizenship + 8-or-9 + Luhn check. Checksum not validated. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{13}\\b",
+        "replace": "[ZA_ID_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-branch-code",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA universal branch code",
+    "description": "6-digit universal branch code under PASA system. Collides with UK sort code (also 6 digits). One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{6}\\b",
+        "replace": "[ZA_BRANCH_CODE]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-account-number",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA bank account number",
+    "description": "Typically 9-11 digits, varying by bank. Severe false-positive surface; intended as last-line numeric catch in a SA-context deployment. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{9,11}\\b",
+        "replace": "[ZA_ACCOUNT_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "za-medical-aid",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SA medical aid number",
+    "description": "Scheme-issued member identifier, format varies. v0.1 ships a generic 6-10 digit catch; replace with scheme-specific plugins in production. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b\\d{6,10}\\b",
+        "replace": "[ZA_MEDICAL_AID_NUMBER]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "intl-lei",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask Legal Entity Identifier (LEI)",
+    "description": "ISO 17442 LEI: 20 characters, 18 alphanumeric + 2-digit Mod-97-10 checksum. Checksum not validated. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-Z0-9]{18}\\d{2}\\b",
+        "replace": "[INTL_LEI]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "intl-isin",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask ISIN (International Securities Identification Number)",
+    "description": "ISO 6166 ISIN: 2-letter country + 9 alphanumeric NSIN + 1-digit Luhn check. Checksum not validated. One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-Z]{2}[A-Z0-9]{9}\\d\\b",
+        "replace": "[INTL_ISIN]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  },
+  {
+    "id": "intl-swift-bic",
+    "user_id": "local",
+    "team_id": "local",
+    "name": "Mask SWIFT/BIC code",
+    "description": "ISO 9362 BIC: 4-letter bank + 2-letter country + 2-char location + optional 3-char branch (8 or 11 characters). One-way find_replace.",
+    "enabled": true,
+    "apply_to": "input",
+    "sampling_rate": 100,
+    "timeout_seconds": 60,
+    "match_all": true,
+    "conditions": [],
+    "actions": [
+      {
+        "id": "1",
+        "type": "find_replace",
+        "enabled": true,
+        "find": "\\b[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\\b",
+        "replace": "[INTL_SWIFT_BIC]",
+        "is_regex": true,
+        "case_sensitive": false
+      }
+    ],
+    "created_at": "2026-05-20T00:00:00Z",
+    "updated_at": "2026-05-20T00:00:00Z"
+  }
+]
